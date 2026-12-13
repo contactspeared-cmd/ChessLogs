@@ -12,7 +12,7 @@ $method = $_SERVER['REQUEST_METHOD'];
 
 
 if ($method === 'GET') {
-    $stmt = $pdo->query('SELECT * FROM profiles WHERE role = "student" ORDER BY created_at DESC');
+    $stmt = $pdo->query(profileSelectSql("WHERE u.role = 'student'", 'ORDER BY u.created_at DESC'));
     $students = $stmt->fetchAll();
 
     $result = [];
@@ -28,14 +28,14 @@ if ($method === 'GET') {
         $games = $stmtGames->fetchAll();
 
 
-        $stmtAssign = $pdo->prepare('SELECT course_id, progress FROM course_assignments WHERE student_id = ?');
+        $stmtAssign = $pdo->prepare('SELECT id, course_id FROM course_assignments WHERE student_id = ?');
         $stmtAssign->execute([$sid]);
         $assignments = $stmtAssign->fetchAll();
         $normalizedAssign = [];
         foreach ($assignments as $a) {
             $normalizedAssign[] = [
                 'course_id' => $a['course_id'],
-                'progress' => normalizeProgress($a['progress']),
+                'progress' => normalizeProgress($pdo, $a['id']),
             ];
         }
 
@@ -67,14 +67,20 @@ if ($method === 'PUT' || ($method === 'POST' && isset($_GET['id']))) {
     $allowed = [
         'first_name', 'middle_initial', 'last_name', 'suffix',
         'date_of_birth', 'display_name', 'avatar_url', 'chesscom_username',
-        'bio', 'elo_rating', 'min_student_elo', 'coaching_standards', 'current_elo',
-        'role'
+        'bio'
     ];
 
     foreach ($allowed as $k) {
         if (array_key_exists($k, $body)) {
             $fields[] = "`$k` = ?";
             $params[] = $body[$k];
+        }
+    }
+
+    foreach (['current_elo', 'elo_rating', 'rating'] as $ratingKey) {
+        if (array_key_exists($ratingKey, $body)) {
+            $fields[] = '`rating` = ?';
+            $params[] = (int) $body[$ratingKey];
         }
     }
 
@@ -99,12 +105,12 @@ if ($method === 'PUT' || ($method === 'POST' && isset($_GET['id']))) {
         $fields[] = '`updated_at` = NOW()';
         $params[] = $id;
 
-        $sql = 'UPDATE profiles SET ' . implode(', ', $fields) . ' WHERE id = ?';
+        $sql = 'UPDATE users SET ' . implode(', ', $fields) . ' WHERE id = ?';
         $stmt = $pdo->prepare($sql);
         $stmt->execute($params);
     }
 
-    $fetch = $pdo->prepare('SELECT * FROM profiles WHERE id = ?');
+    $fetch = $pdo->prepare(profileSelectSql('WHERE u.id = ?'));
     $fetch->execute([$id]);
     $updated = $fetch->fetch();
     jsonResponse(sanitizeProfile($updated));
@@ -125,7 +131,7 @@ if ($method === 'DELETE') {
     }
 
 
-    $stmt = $pdo->prepare('DELETE FROM profiles WHERE id = ?');
+    $stmt = $pdo->prepare('DELETE FROM users WHERE id = ?');
     $stmt->execute([$id]);
 
     jsonResponse(['success' => true, 'id' => $id]);

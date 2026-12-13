@@ -29,10 +29,16 @@ if (isset($routes[$cleanUri])) {
 if (strpos($cleanUri, '/api/') === 0) {
     $script = substr($cleanUri, 5);
     $script = preg_replace('/\.php$/', '', $script);
-    $target = __DIR__ . '/' . $script . '.php';
-    if (file_exists($target)) {
-        require $target;
-        exit;
+    // Only allow top-level API scripts (e.g. /api/auth), never paths,
+    // dot-segments or the router itself (which would recurse forever).
+    if (preg_match('/^[A-Za-z0-9_]+$/', $script) && $script !== 'router') {
+        $target = __DIR__ . '/' . $script . '.php';
+        $real = realpath($target);
+        $apiDir = realpath(__DIR__);
+        if ($real && $apiDir && strpos($real, $apiDir . DIRECTORY_SEPARATOR) === 0) {
+            require $real;
+            exit;
+        }
     }
 }
 

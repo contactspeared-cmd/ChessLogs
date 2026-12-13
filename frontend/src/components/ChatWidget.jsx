@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { getChatContacts, getChatMessages, sendChatMessage } from '../lib/communityStore';
+import { getChatContacts, getChatMessages, sendChatMessage, getUnreadMessageCount, markMessagesRead } from '../lib/communityStore';
 import {
   MessageSquare,
   Send,
@@ -41,7 +41,9 @@ export default function ChatWidget() {
     setIsSideDocked(docked);
     try {
       localStorage.setItem('chesslogs_chat_docked', docked ? 'true' : 'false');
-    } catch {}
+    } catch {
+      // Storage can be unavailable (private mode); docking is non-critical.
+    }
   };
 
   const messagesEndRef = useRef(null);
@@ -64,27 +66,39 @@ export default function ChatWidget() {
   }, [contacts, activeContactId]);
 
   const [messages, setMessages] = useState([]);
+  const [unreadCount, setUnreadCount] = useState(0);
+
+  useEffect(() => {
+    setUnreadCount(getUnreadMessageCount(profile?.id));
+  }, [profile?.id]);
+
+  useEffect(() => {
+    const refresh = () => setUnreadCount(getUnreadMessageCount(profile?.id));
+    window.addEventListener('chesslogs-chat-updated', refresh);
+    window.addEventListener('storage', refresh);
+    return () => {
+      window.removeEventListener('chesslogs-chat-updated', refresh);
+      window.removeEventListener('storage', refresh);
+    };
+  }, [profile?.id]);
 
   const loadMessages = () => {
     if (!profile?.id || !activeContactId) return;
+    if (isOpen) markMessagesRead(profile.id, activeContactId);
     const msgs = getChatMessages(profile.id, activeContactId);
     setMessages(msgs);
+    setUnreadCount(getUnreadMessageCount(profile.id));
   };
 
   useEffect(() => {
     loadMessages();
-  }, [profile?.id, activeContactId]);
+  }, [profile?.id, activeContactId, isOpen]);
 
   useEffect(() => {
     if (isOpen) {
       messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
     }
   }, [messages, isOpen]);
-
-  const unreadCount = useMemo(() => {
-    if (!profile?.id) return 0;
-    return messages.filter((m) => m.receiver_id === profile.id && !m.is_read).length;
-  }, [messages, profile?.id]);
 
   const handleSend = (e) => {
     e.preventDefault();

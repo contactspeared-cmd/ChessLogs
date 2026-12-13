@@ -325,7 +325,7 @@ export default function Analysis() {
 
     try {
       const result = await runFastReview(history, {
-        onProgress: (p) => setReviewProgress(p),
+        onProgress: (p) => setReviewProgress(typeof p === 'number' ? p : (p?.percent ?? 0)),
       });
 
       setReviewData(result);

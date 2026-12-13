@@ -24,7 +24,7 @@ if ($action === 'login' && $method === 'POST') {
         jsonError('Email and password are required.', 400);
     }
 
-    $stmt = $pdo->prepare('SELECT * FROM profiles WHERE LOWER(email) = ? LIMIT 1');
+    $stmt = $pdo->prepare(profileSelectSql('WHERE LOWER(u.email) = ? LIMIT 1'));
     $stmt->execute([$email]);
     $user = $stmt->fetch();
 
@@ -74,7 +74,7 @@ if ($action === 'signup' && $method === 'POST') {
     }
 
 
-    $check = $pdo->prepare('SELECT id FROM profiles WHERE LOWER(email) = ? LIMIT 1');
+    $check = $pdo->prepare('SELECT id FROM users WHERE LOWER(email) = ? LIMIT 1');
     $check->execute([$email]);
     if ($check->fetch()) {
         jsonError('An account with this email already exists. Please sign in.', 409);
@@ -85,10 +85,10 @@ if ($action === 'signup' && $method === 'POST') {
     $hashedPassword = hashUserPassword($password);
     $displayName = formatCompositeName($firstName, $middleInitial, $lastName, $suffix);
 
-    $sql = 'INSERT INTO profiles (
+    $sql = 'INSERT INTO users (
         id, email, password_hash, salt, role,
         first_name, middle_initial, last_name, suffix, date_of_birth,
-        display_name, chesscom_username, bio, avatar_url, current_elo,
+        display_name, chesscom_username, bio, avatar_url, rating,
         created_at, updated_at
     ) VALUES (
         ?, ?, ?, ?, ?,
@@ -99,7 +99,7 @@ if ($action === 'signup' && $method === 'POST') {
 
     $avatarUrl = $body['avatar_url'] ?? 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150&auto=format&fit=crop&q=80';
     $bio = $body['bio'] ?? '';
-    $elo = isset($body['current_elo']) ? (int)$body['current_elo'] : 1200;
+    $rating = isset($body['current_elo']) ? (int)$body['current_elo'] : 1200;
     $dob = $dateOfBirth ? date('Y-m-d', strtotime($dateOfBirth)) : null;
 
     $stmt = $pdo->prepare($sql);
@@ -115,13 +115,13 @@ if ($action === 'signup' && $method === 'POST') {
         $suffix,
         $dob,
         $displayName,
-        $chesscomUsername,
+        $chesscomUsername ?: null,
         $bio,
         $avatarUrl,
-        $elo,
+        $rating,
     ]);
 
-    $fetch = $pdo->prepare('SELECT * FROM profiles WHERE id = ?');
+    $fetch = $pdo->prepare(profileSelectSql('WHERE u.id = ?'));
     $fetch->execute([$id]);
     $created = $fetch->fetch();
     $safeProfile = sanitizeProfile($created);
@@ -148,7 +148,7 @@ if ($action === 'chesscom' && $method === 'POST') {
     $cleanUsername = strtolower($username);
 
 
-    $stmt = $pdo->prepare('SELECT * FROM profiles WHERE LOWER(chesscom_username) = ? LIMIT 1');
+    $stmt = $pdo->prepare(profileSelectSql('WHERE LOWER(u.chesscom_username) = ? LIMIT 1'));
     $stmt->execute([$cleanUsername]);
     $user = $stmt->fetch();
 
@@ -171,14 +171,14 @@ if ($action === 'chesscom' && $method === 'POST') {
     $bio = $body['bio'] ?? "Chess.com player {$username}";
     $email = "{$cleanUsername}@chess.com";
 
-    $insert = $pdo->prepare('INSERT INTO profiles (
-        id, email, role, display_name, chesscom_username, bio, avatar_url, current_elo, created_at, updated_at
+    $insert = $pdo->prepare('INSERT INTO users (
+        id, email, role, display_name, chesscom_username, bio, avatar_url, rating, created_at, updated_at
     ) VALUES (
         ?, ?, "student", ?, ?, ?, ?, 1200, NOW(), NOW()
     ) ON DUPLICATE KEY UPDATE display_name = VALUES(display_name), avatar_url = VALUES(avatar_url)');
     $insert->execute([$id, $email, $displayName, $cleanUsername, $bio, $avatarUrl]);
 
-    $fetch = $pdo->prepare('SELECT * FROM profiles WHERE id = ?');
+    $fetch = $pdo->prepare(profileSelectSql('WHERE u.id = ?'));
     $fetch->execute([$id]);
     $created = $fetch->fetch();
     $safeProfile = sanitizeProfile($created);
@@ -202,7 +202,7 @@ if ($action === 'profile') {
         if (!$id) {
             jsonError('User ID is required.', 400);
         }
-        $stmt = $pdo->prepare('SELECT * FROM profiles WHERE id = ? LIMIT 1');
+        $stmt = $pdo->prepare(profileSelectSql('WHERE u.id = ? LIMIT 1'));
         $stmt->execute([$id]);
         $row = $stmt->fetch();
         if (!$row) {
@@ -219,12 +219,13 @@ if ($action === 'profile') {
 
         $fields = [];
         $params = [];
+        $coachFields = [];
+        $coachParams = [];
 
         $allowedKeys = [
             'first_name', 'middle_initial', 'last_name', 'suffix',
             'date_of_birth', 'display_name', 'avatar_url', 'chesscom_username',
-            'bio', 'elo_rating', 'min_student_elo', 'coaching_standards', 'current_elo',
-            'role'
+            'bio'
         ];
 
         foreach ($allowedKeys as $k) {
@@ -256,37 +257,85 @@ if ($action === 'profile') {
         }
         if (isset($body['chesscomUsername']) && !array_key_exists('chesscom_username', $body)) {
             $fields[] = '`chesscom_username` = ?';
-            $params[] = $body['chesscomUsername'];
+            $params[] = $body['chesscomUsername'] ?: null;
         }
         if (isset($body['avatarUrl']) && !array_key_exists('avatar_url', $body)) {
             $fields[] = '`avatar_url` = ?';
             $params[] = $body['avatarUrl'];
         }
-        if (isset($body['minStudentElo']) && !array_key_exists('min_student_elo', $body)) {
-            $fields[] = '`min_student_elo` = ?';
-            $params[] = (int)$body['minStudentElo'];
+        // The duplicated elo_rating/current_elo columns were merged into users.rating.
+        foreach (['current_elo', 'elo_rating', 'rating'] as $ratingKey) {
+            if (array_key_exists($ratingKey, $body)) {
+                $fields[] = '`rating` = ?';
+                $params[] = (int) $body[$ratingKey];
+            }
         }
-        if (isset($body['coachingStandards']) && !array_key_exists('coaching_standards', $body)) {
-            $fields[] = '`coaching_standards` = ?';
-            $params[] = $body['coachingStandards'];
-        }
-        if (isset($body['currentElo']) && !array_key_exists('current_elo', $body)) {
-            $fields[] = '`current_elo` = ?';
-            $params[] = (int)$body['currentElo'];
+        foreach (['currentElo', 'eloRating', 'rating'] as $ratingKey) {
+            if (isset($body[$ratingKey]) && !array_key_exists('rating', $body)
+                && !array_key_exists('current_elo', $body) && !array_key_exists('elo_rating', $body)) {
+                $fields[] = '`rating` = ?';
+                $params[] = (int) $body[$ratingKey];
+            }
         }
 
-        if (empty($fields)) {
+        if (array_key_exists('min_student_elo', $body)) {
+            $coachFields[] = '`min_student_elo` = ?';
+            $coachParams[] = (int) $body['min_student_elo'];
+        } elseif (isset($body['minStudentElo'])) {
+            $coachFields[] = '`min_student_elo` = ?';
+            $coachParams[] = (int) $body['minStudentElo'];
+        }
+        if (array_key_exists('coaching_standards', $body)) {
+            $coachFields[] = '`coaching_standards` = ?';
+            $coachParams[] = $body['coaching_standards'];
+        } elseif (isset($body['coachingStandards'])) {
+            $coachFields[] = '`coaching_standards` = ?';
+            $coachParams[] = $body['coachingStandards'];
+        }
+
+        if (empty($fields) && empty($coachFields)) {
             jsonError('No valid profile fields provided for update.', 400);
         }
 
-        $fields[] = '`updated_at` = NOW()';
-        $params[] = $id;
+        if (!empty($fields)) {
+            $fields[] = '`updated_at` = NOW()';
+            $params[] = $id;
 
-        $sql = 'UPDATE profiles SET ' . implode(', ', $fields) . ' WHERE id = ?';
-        $stmt = $pdo->prepare($sql);
-        $stmt->execute($params);
+            $sql = 'UPDATE users SET ' . implode(', ', $fields) . ' WHERE id = ?';
+            $stmt = $pdo->prepare($sql);
+            $stmt->execute($params);
+        }
 
-        $fetch = $pdo->prepare('SELECT * FROM profiles WHERE id = ?');
+        if (!empty($coachFields)) {
+            $minElo = array_key_exists('min_student_elo', $body)
+                ? (int) $body['min_student_elo']
+                : (isset($body['minStudentElo']) ? (int) $body['minStudentElo'] : null);
+            $standards = array_key_exists('coaching_standards', $body)
+                ? $body['coaching_standards']
+                : ($body['coachingStandards'] ?? null);
+
+            $columns = [];
+            $values = [];
+            $updates = [];
+            if ($minElo !== null) {
+                $columns[] = 'min_student_elo';
+                $values[] = $minElo;
+                $updates[] = 'min_student_elo = VALUES(min_student_elo)';
+            }
+            if ($standards !== null) {
+                $columns[] = 'coaching_standards';
+                $values[] = $standards;
+                $updates[] = 'coaching_standards = VALUES(coaching_standards)';
+            }
+            if ($columns) {
+                $sql = 'INSERT INTO coach_profiles (user_id, ' . implode(', ', $columns) . ')
+                        VALUES (?, ' . implode(', ', array_fill(0, count($values), '?')) . ')
+                        ON DUPLICATE KEY UPDATE ' . implode(', ', $updates);
+                $pdo->prepare($sql)->execute(array_merge([$id], $values));
+            }
+        }
+
+        $fetch = $pdo->prepare(profileSelectSql('WHERE u.id = ?'));
         $fetch->execute([$id]);
         $updated = $fetch->fetch();
         jsonResponse(sanitizeProfile($updated));
@@ -301,7 +350,7 @@ if ($action === 'me' && $method === 'GET') {
     if (!$id) {
         jsonError('Session query requires user ID.', 400);
     }
-    $stmt = $pdo->prepare('SELECT * FROM profiles WHERE id = ? LIMIT 1');
+    $stmt = $pdo->prepare(profileSelectSql('WHERE u.id = ? LIMIT 1'));
     $stmt->execute([$id]);
     $row = $stmt->fetch();
     if (!$row) {
@@ -317,7 +366,7 @@ if ($action === 'me' && $method === 'GET') {
 }
 
 if ($action === 'users' && $method === 'GET') {
-    $stmt = $pdo->query('SELECT * FROM profiles ORDER BY created_at DESC');
+    $stmt = $pdo->query(profileSelectSql('', 'ORDER BY u.created_at DESC'));
     $rows = $stmt->fetchAll();
     $sanitized = array_map('sanitizeProfile', $rows);
     jsonResponse($sanitized);

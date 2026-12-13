@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { getSupportTickets, createSupportTicket } from '../lib/communityStore';
 import {
@@ -18,8 +18,12 @@ import {
 
 export default function Support() {
   const { profile } = useAuth();
-  const [tickets, setTickets] = useState(() => getSupportTickets(profile?.id));
+  const [tickets, setTickets] = useState([]);
   const [openFaq, setOpenFaq] = useState(null);
+
+  useEffect(() => {
+    setTickets(profile?.id ? getSupportTickets(profile.id) : []);
+  }, [profile?.id]);
 
   const [category, setCategory] = useState('MoveTrainer');
   const [priority, setPriority] = useState('medium');

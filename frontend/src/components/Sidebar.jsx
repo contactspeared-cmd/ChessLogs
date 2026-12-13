@@ -23,12 +23,17 @@ import {
   ArrowRight,
 } from 'lucide-react';
 
-export default function Sidebar() {
+export default function Sidebar({ collapsed: collapsedProp, onCollapsedChange }) {
   const { profile, isAdmin, isCoach, signOut } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
-  const [collapsed, setCollapsed] = useState(false);
+  const [collapsedLocal, setCollapsedLocal] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const collapsed = collapsedProp ?? collapsedLocal;
+  const setCollapsed = (value) => {
+    setCollapsedLocal(value);
+    onCollapsedChange?.(value);
+  };
 
   const handleLogout = async () => {
     await signOut();

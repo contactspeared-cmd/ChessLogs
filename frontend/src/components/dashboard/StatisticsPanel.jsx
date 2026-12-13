@@ -118,7 +118,7 @@ function BarChart({ buckets, data, color = '#10b981', height = 150 }) {
   const barW = Math.max(Math.floor((innerW / buckets.length) * 0.55), 6);
 
   return (
-    <svg viewBox={`0 0 ${chartW} ${chartH}`} width="100%" height="auto" className="overflow-visible">
+    <svg viewBox={`0 0 ${chartW} ${chartH}`} className="overflow-visible w-full h-auto">
       {[0, Math.round(maxVal / 2), maxVal].map((tick, i) => {
         const y = padT + innerH - (tick / maxVal) * innerH;
         return (
@@ -320,7 +320,7 @@ function LineChart({
   const ticks = [0, 0.33, 0.66, 1].map((f) => Math.round(effectiveMin + f * range));
 
   return (
-    <svg viewBox={`0 0 ${chartW} ${chartH}`} width="100%" height="auto" className="overflow-visible">
+    <svg viewBox={`0 0 ${chartW} ${chartH}`} className="overflow-visible w-full h-auto">
       <defs>
         <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0%" stopColor={color} stopOpacity="0.35" />

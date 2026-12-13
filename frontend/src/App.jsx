@@ -1,5 +1,5 @@
-import React from 'react';
-import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import React, { useState } from 'react';
+import { BrowserRouter, Routes, Route, Navigate, useLocation, Link } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import Navbar from './components/Navbar';
@@ -29,17 +29,21 @@ import ChatWidget from './components/ChatWidget';
 function AppLayout({ children }) {
   const location = useLocation();
   const { user, isCoach, isAdmin } = useAuth();
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
   const isAuthPage = ['/login', '/signup'].includes(location.pathname);
   const isSidebarPage = isAdmin || ['/coach', '/admin'].includes(location.pathname);
+  const sidebarPad = sidebarCollapsed ? 'lg:pl-20' : 'lg:pl-64';
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col font-sans antialiased">
-      {!isAuthPage && isSidebarPage && <Sidebar />}
+      {!isAuthPage && isSidebarPage && (
+        <Sidebar collapsed={sidebarCollapsed} onCollapsedChange={setSidebarCollapsed} />
+      )}
       {!isAuthPage && !isSidebarPage && <Navbar />}
 
-      <main className={`flex-1 pb-16 ${isSidebarPage ? 'lg:pl-64 pt-16 lg:pt-0' : ''}`}>
-        <ErrorBoundary>
+      <main className={`flex-1 pb-16 ${isSidebarPage ? `${sidebarPad} pt-16 lg:pt-0` : ''}`}>
+        <ErrorBoundary key={location.pathname}>
           {children}
         </ErrorBoundary>
       </main>
@@ -47,13 +51,13 @@ function AppLayout({ children }) {
       {!isAuthPage && <ChatWidget />}
 
       {!isAuthPage && (
-        <footer className={`border-t border-slate-800 bg-slate-900 py-10 text-xs text-slate-400 text-center ${isSidebarPage ? 'lg:pl-64' : ''}`}>
+        <footer className={`border-t border-slate-800 bg-slate-900 py-10 text-xs text-slate-400 text-center ${isSidebarPage ? sidebarPad : ''}`}>
           <div className="max-w-7xl mx-auto px-4 space-y-3">
             <div className="flex items-center justify-center gap-6 font-semibold text-slate-300">
-              <a href="/marketplace" className="hover:text-emerald-400">Marketplace</a>
-              <a href="/support" className="hover:text-emerald-400">Customer Support</a>
-              <a href="/feedback" className="hover:text-emerald-400">Community Feedback</a>
-              <a href="/login" className="hover:text-emerald-400">Account Access</a>
+              <Link to="/marketplace" className="hover:text-emerald-400">Marketplace</Link>
+              <Link to="/support" className="hover:text-emerald-400">Customer Support</Link>
+              <Link to="/feedback" className="hover:text-emerald-400">Community Feedback</Link>
+              <Link to="/profile" className="hover:text-emerald-400">Account Access</Link>
             </div>
             <p className="font-bold text-slate-200">
               ChessLogs LMS — Science-Backed MoveTrainer &amp; Spaced Repetition Platform

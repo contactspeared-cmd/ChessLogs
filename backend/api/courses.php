@@ -13,7 +13,24 @@ function getCourseChapters($pdo, $courseId) {
     $stmt = $pdo->prepare('SELECT * FROM course_chapters WHERE course_id = ? ORDER BY order_index ASC, id ASC');
     $stmt->execute([$courseId]);
     $chapters = $stmt->fetchAll();
-    return array_map('normalizeChapter', $chapters);
+    return array_map(fn($chapter) => normalizeChapter($pdo, $chapter), $chapters);
+}
+
+/** Accepts an array of moments or {description, moments} and returns [description, moments]. */
+function unpackAnnotationsPayload($raw) {
+    if (is_string($raw)) {
+        $raw = json_decode($raw, true);
+    }
+    if (!is_array($raw)) {
+        return ['', []];
+    }
+    if (isset($raw['moments']) && is_array($raw['moments'])) {
+        return [(string) ($raw['description'] ?? ''), $raw['moments']];
+    }
+    if (isset($raw['items']) && is_array($raw['items'])) {
+        return [(string) ($raw['description'] ?? ''), $raw['items']];
+    }
+    return ['', $raw];
 }
 
 
@@ -40,12 +57,12 @@ if ($method === 'GET') {
         $course['is_published'] = (bool)($course['is_published'] ?? 1);
 
         if ($studentId) {
-            $stmtAssign = $pdo->prepare('SELECT progress FROM course_assignments WHERE course_id = ? AND student_id = ? LIMIT 1');
+            $stmtAssign = $pdo->prepare('SELECT id FROM course_assignments WHERE course_id = ? AND student_id = ? LIMIT 1');
             $stmtAssign->execute([$id, $studentId]);
             $assign = $stmtAssign->fetch();
-            $course['progress'] = normalizeProgress($assign ? $assign['progress'] : null);
+            $course['progress'] = normalizeProgress($pdo, $assign['id'] ?? null);
         } else {
-            $course['progress'] = normalizeProgress(null);
+            $course['progress'] = normalizeProgress($pdo, null);
         }
 
         jsonResponse($course);
@@ -53,11 +70,11 @@ if ($method === 'GET') {
 
 
     if ($studentId && $role !== 'admin') {
-        $sql = 'SELECT c.*, ca.progress as assignment_progress, ca.assigned_at,
+        $sql = 'SELECT c.*, ca.id as assignment_id, ca.assigned_at,
                        p.display_name as coach_name, p.avatar_url as coach_avatar, p.role as coach_role, p.chesscom_username as coach_chesscom
                 FROM courses c
                 INNER JOIN course_assignments ca ON c.id = ca.course_id
-                LEFT JOIN profiles p ON c.created_by = p.id
+                LEFT JOIN users p ON c.created_by = p.id
                 WHERE ca.student_id = ?
                 ORDER BY c.created_at DESC';
         $stmt = $pdo->prepare($sql);
@@ -66,10 +83,10 @@ if ($method === 'GET') {
 
         $result = [];
         foreach ($rows as $row) {
-            $progressRaw = $row['assignment_progress'];
-            unset($row['assignment_progress']);
+            $assignmentId = $row['assignment_id'];
+            unset($row['assignment_id']);
             $row['chapters'] = getCourseChapters($pdo, $row['id']);
-            $row['progress'] = normalizeProgress($progressRaw);
+            $row['progress'] = normalizeProgress($pdo, $assignmentId);
             $row['min_elo'] = (int)($row['min_elo'] ?? 0);
             $row['max_elo'] = (int)($row['max_elo'] ?? 3000);
             $row['is_published'] = (bool)($row['is_published'] ?? 1);
@@ -82,14 +99,14 @@ if ($method === 'GET') {
 
     $stmt = $pdo->query('SELECT c.*, p.display_name as coach_name, p.avatar_url as coach_avatar, p.role as coach_role, p.chesscom_username as coach_chesscom
                          FROM courses c
-                         LEFT JOIN profiles p ON c.created_by = p.id
+                         LEFT JOIN users p ON c.created_by = p.id
                          ORDER BY c.created_at DESC');
     $courses = $stmt->fetchAll();
 
     $result = [];
     foreach ($courses as $c) {
         $c['chapters'] = getCourseChapters($pdo, $c['id']);
-        $c['progress'] = normalizeProgress(null);
+        $c['progress'] = normalizeProgress($pdo, null);
         $c['min_elo'] = (int)($c['min_elo'] ?? 0);
         $c['max_elo'] = (int)($c['max_elo'] ?? 3000);
         $c['is_published'] = (bool)($c['is_published'] ?? 1);
@@ -105,6 +122,7 @@ if ($method === 'GET') {
 if ($method === 'POST') {
     $body = getJsonBody();
     $courseData = $body['course'] ?? $body;
+    $hasChapters = array_key_exists('chapters', $body) || array_key_exists('chapters', $courseData);
     $chaptersData = $body['chapters'] ?? ($courseData['chapters'] ?? []);
 
     $title = trim($courseData['title'] ?? '');
@@ -115,12 +133,16 @@ if ($method === 'POST') {
     $courseId = !empty($courseData['id']) ? $courseData['id'] : ('course-' . generateUuid());
     $desc = $courseData['description'] ?? '';
     $type = in_array($courseData['type'] ?? '', ['video', 'walkthrough']) ? $courseData['type'] : 'walkthrough';
-    $orientation = $courseData['orientation'] ?? 'white';
-    $trainedSide = $courseData['trained_side'] ?? 'white';
+    $orientation = in_array($courseData['orientation'] ?? '', ['white', 'black']) ? $courseData['orientation'] : 'white';
+    $trainedSide = in_array($courseData['trained_side'] ?? '', ['white', 'black', 'both']) ? $courseData['trained_side'] : 'white';
     $createdBy = $courseData['created_by'] ?? null;
     $minElo = isset($courseData['min_elo']) ? (int)$courseData['min_elo'] : 0;
     $maxElo = isset($courseData['max_elo']) ? (int)$courseData['max_elo'] : 3000;
     $isPublished = isset($courseData['is_published']) ? ($courseData['is_published'] ? 1 : 0) : 1;
+
+    if ($minElo > $maxElo) {
+        jsonError('min_elo cannot be greater than max_elo.', 400);
+    }
 
     $pdo->beginTransaction();
 
@@ -152,36 +174,59 @@ if ($method === 'POST') {
         ]);
 
 
-        if (is_array($chaptersData)) {
-            $delChapters = $pdo->prepare('DELETE FROM course_chapters WHERE course_id = ?');
-            $delChapters->execute([$courseId]);
+        if ($hasChapters && is_array($chaptersData)) {
+            $incomingIds = [];
+            foreach ($chaptersData as $ch) {
+                if (!empty($ch['id'])) {
+                    $incomingIds[] = $ch['id'];
+                }
+            }
 
-            $insChapter = $pdo->prepare('INSERT INTO course_chapters (
+            // Remove chapters that were explicitly dropped from the course.
+            if (!empty($incomingIds)) {
+                $placeholders = implode(',', array_fill(0, count($incomingIds), '?'));
+                $del = $pdo->prepare("DELETE FROM course_chapters WHERE course_id = ? AND id NOT IN ($placeholders)");
+                $del->execute(array_merge([$courseId], $incomingIds));
+            } else {
+                $pdo->prepare('DELETE FROM course_chapters WHERE course_id = ?')->execute([$courseId]);
+            }
+
+            // Shift existing order indexes so re-ordering cannot collide with the
+            // unique (course_id, order_index) constraint while upserting.
+            $pdo->prepare('UPDATE course_chapters SET order_index = order_index + 1000 WHERE course_id = ?')->execute([$courseId]);
+
+            $upsertChapter = $pdo->prepare('INSERT INTO course_chapters (
                 id, course_id, order_index, title, description,
-                video_url, pgn, orientation, trained_side, annotations, created_at
+                video_url, pgn, orientation, trained_side, created_at
             ) VALUES (
                 ?, ?, ?, ?, ?,
-                ?, ?, ?, ?, ?, NOW()
-            )');
+                ?, ?, ?, ?, NOW()
+            ) ON DUPLICATE KEY UPDATE
+                course_id = VALUES(course_id),
+                order_index = VALUES(order_index),
+                title = VALUES(title),
+                description = VALUES(description),
+                video_url = VALUES(video_url),
+                pgn = VALUES(pgn),
+                orientation = VALUES(orientation),
+                trained_side = VALUES(trained_side)');
+
+            $clearAnnotations = $pdo->prepare('DELETE FROM chapter_annotations WHERE chapter_id = ?');
+            $insertAnnotation = $pdo->prepare('INSERT INTO chapter_annotations (chapter_id, ply, key_move, comment)
+                                              VALUES (?, ?, ?, ?)
+                                              ON DUPLICATE KEY UPDATE key_move = VALUES(key_move), comment = VALUES(comment)');
 
             foreach ($chaptersData as $idx => $ch) {
                 $chapId = !empty($ch['id']) ? $ch['id'] : ('chap-' . generateUuid());
                 $chapTitle = trim($ch['title'] ?? "Chapter " . ($idx + 1));
-                $chapDesc = trim($ch['description'] ?? '');
+                [$annDesc, $moments] = unpackAnnotationsPayload($ch['annotations'] ?? []);
+                $chapDesc = trim($ch['description'] ?? '') ?: $annDesc;
                 $videoUrl = $ch['video_url'] ?? null;
                 $pgn = $ch['pgn'] ?? null;
-                $chapOrientation = $ch['orientation'] ?? $orientation;
-                $chapTrainedSide = $ch['trained_side'] ?? $trainedSide;
+                $chapOrientation = in_array($ch['orientation'] ?? '', ['white', 'black']) ? $ch['orientation'] : $orientation;
+                $chapTrainedSide = in_array($ch['trained_side'] ?? '', ['white', 'black', 'both']) ? $ch['trained_side'] : $trainedSide;
 
-                $rawAnn = $ch['annotations'] ?? [];
-                if (is_string($rawAnn)) {
-                    $decoded = json_decode($rawAnn, true);
-                    $annJson = json_encode($decoded ?: [], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
-                } else {
-                    $annJson = json_encode($rawAnn, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
-                }
-
-                $insChapter->execute([
+                $upsertChapter->execute([
                     $chapId,
                     $courseId,
                     $idx + 1,
@@ -191,8 +236,20 @@ if ($method === 'POST') {
                     $pgn,
                     $chapOrientation,
                     $chapTrainedSide,
-                    $annJson,
                 ]);
+
+                $clearAnnotations->execute([$chapId]);
+                foreach ($moments as $moment) {
+                    if (!is_array($moment) || !isset($moment['ply'])) {
+                        continue;
+                    }
+                    $insertAnnotation->execute([
+                        $chapId,
+                        (int) $moment['ply'],
+                        isset($moment['keyMove']) ? (string) $moment['keyMove'] : null,
+                        isset($moment['comment']) ? (string) $moment['comment'] : null,
+                    ]);
+                }
             }
         }
 
@@ -203,7 +260,7 @@ if ($method === 'POST') {
         $stmtFetch->execute([$courseId]);
         $saved = $stmtFetch->fetch();
         $saved['chapters'] = getCourseChapters($pdo, $courseId);
-        $saved['progress'] = normalizeProgress(null);
+        $saved['progress'] = normalizeProgress($pdo, null);
 
         jsonResponse($saved);
     } catch (\Exception $e) {

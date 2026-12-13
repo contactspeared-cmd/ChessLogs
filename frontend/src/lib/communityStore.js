@@ -120,6 +120,42 @@ export function getChatMessages(userId1, userId2) {
   }
 }
 
+export function getAllChatMessages() {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = localStorage.getItem(STORAGE_CHAT);
+    return raw ? JSON.parse(raw) : SEED_MESSAGES;
+  } catch {
+    return [];
+  }
+}
+
+export function getUnreadMessageCount(userId) {
+  if (!userId) return 0;
+  return getAllChatMessages().filter((m) => m.receiver_id === userId && !m.is_read).length;
+}
+
+export function markMessagesRead(userId, contactId) {
+  if (typeof window === 'undefined' || !userId || !contactId) return;
+  try {
+    const raw = localStorage.getItem(STORAGE_CHAT);
+    if (!raw) return;
+    const list = JSON.parse(raw);
+    let changed = false;
+    const next = list.map((m) => {
+      if (m.receiver_id === userId && m.sender_id === contactId && !m.is_read) {
+        changed = true;
+        return { ...m, is_read: true };
+      }
+      return m;
+    });
+    if (changed) localStorage.setItem(STORAGE_CHAT, JSON.stringify(next));
+    window.dispatchEvent(new Event('chesslogs-chat-updated'));
+  } catch {
+    // Ignore corrupt/unavailable storage; the caller refreshes from storage.
+  }
+}
+
 export function sendChatMessage({ senderId, receiverId, text, pgn = '' }) {
   if (typeof window === 'undefined') return null;
   const raw = localStorage.getItem(STORAGE_CHAT);

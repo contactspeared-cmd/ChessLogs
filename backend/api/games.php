@@ -13,27 +13,24 @@ if (!$action && isset($body['action'])) {
     $action = $body['action'];
 }
 
-function normalizeGameReview($review) {
-    if (!$review) return null;
-    $raw = $review['move_classifications'] ?? '[]';
-    $classifications = [];
-    if (is_string($raw)) {
-        $decoded = json_decode($raw, true);
-        $classifications = is_array($decoded) ? $decoded : [];
-    } elseif (is_array($raw)) {
-        $classifications = $raw;
+/** Resolves a classification lookup row by label, creating it when unknown. */
+function resolveClassificationTypeId($pdo, $label, $fallbackId = null, $symbol = null, $color = null) {
+    $label = trim((string) $label);
+    if ($label === '') {
+        return $fallbackId ?: null;
     }
-
-    return [
-        'id' => $review['id'],
-        'game_id' => $review['game_id'],
-        'engine_version' => $review['engine_version'],
-        'move_classifications' => $classifications,
-        'accuracy_white' => $review['accuracy_white'] !== null ? (float)$review['accuracy_white'] : null,
-        'accuracy_black' => $review['accuracy_black'] !== null ? (float)$review['accuracy_black'] : null,
-        'created_at' => $review['created_at'],
-    ];
+    $stmt = $pdo->prepare('SELECT id FROM move_classification_types WHERE label = ? LIMIT 1');
+    $stmt->execute([$label]);
+    $id = $stmt->fetchColumn();
+    if (!$id) {
+        $id = $fallbackId ?: trim(strtolower(preg_replace('/[^a-z0-9]+/i', '-', $label)), '-');
+        $insert = $pdo->prepare('INSERT INTO move_classification_types (id, label, symbol, color)
+                                VALUES (?, ?, ?, ?) ON DUPLICATE KEY UPDATE label = VALUES(label)');
+        $insert->execute([$id, $label, $symbol, $color]);
+    }
+    return $id;
 }
+
 
 
 
@@ -44,7 +41,7 @@ if ($method === 'GET') {
 
     if ($gameId) {
         $stmt = $pdo->prepare('SELECT g.*,
-            r.id as review_id, r.engine_version, r.move_classifications,
+            r.id as review_id, r.engine_version,
             r.accuracy_white, r.accuracy_black, r.created_at as review_created_at
             FROM games g
             LEFT JOIN game_reviews r ON g.id = r.game_id
@@ -59,17 +56,16 @@ if ($method === 'GET') {
 
         $review = null;
         if (!empty($row['review_id'])) {
-            $review = normalizeGameReview([
+            $review = normalizeGameReview($pdo, [
                 'id' => $row['review_id'],
                 'game_id' => $row['id'],
                 'engine_version' => $row['engine_version'],
-                'move_classifications' => $row['move_classifications'],
                 'accuracy_white' => $row['accuracy_white'],
                 'accuracy_black' => $row['accuracy_black'],
                 'created_at' => $row['review_created_at'],
             ]);
         }
-        unset($row['review_id'], $row['engine_version'], $row['move_classifications'], $row['accuracy_white'], $row['accuracy_black'], $row['review_created_at']);
+        unset($row['review_id'], $row['engine_version'], $row['accuracy_white'], $row['accuracy_black'], $row['review_created_at']);
         $row['review'] = $review;
 
         jsonResponse($row);
@@ -77,7 +73,7 @@ if ($method === 'GET') {
 
     if ($studentId) {
         $stmt = $pdo->prepare('SELECT g.*,
-            r.id as review_id, r.engine_version, r.move_classifications,
+            r.id as review_id, r.engine_version,
             r.accuracy_white, r.accuracy_black, r.created_at as review_created_at
             FROM games g
             LEFT JOIN game_reviews r ON g.id = r.game_id
@@ -90,17 +86,16 @@ if ($method === 'GET') {
         foreach ($rows as $row) {
             $review = null;
             if (!empty($row['review_id'])) {
-                $review = normalizeGameReview([
+                $review = normalizeGameReview($pdo, [
                     'id' => $row['review_id'],
                     'game_id' => $row['id'],
                     'engine_version' => $row['engine_version'],
-                    'move_classifications' => $row['move_classifications'],
                     'accuracy_white' => $row['accuracy_white'],
                     'accuracy_black' => $row['accuracy_black'],
                     'created_at' => $row['review_created_at'],
                 ]);
             }
-            unset($row['review_id'], $row['engine_version'], $row['move_classifications'], $row['accuracy_white'], $row['accuracy_black'], $row['review_created_at']);
+            unset($row['review_id'], $row['engine_version'], $row['accuracy_white'], $row['accuracy_black'], $row['review_created_at']);
             $row['review'] = $review;
             $games[] = $row;
         }
@@ -123,29 +118,92 @@ if ($action === 'review' && $method === 'POST') {
     }
 
     $engineVersion = $reviewData['engine_version'] ?? 'Stockfish 18 NNUE';
-    $moveClass = $reviewData['move_classifications'] ?? [];
-    $classJson = is_string($moveClass) ? $moveClass : json_encode($moveClass, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+    $moveClass = $reviewData['move_classifications'] ?? null;
+    if (is_string($moveClass)) {
+        $moveClass = json_decode($moveClass, true);
+    }
     $accWhite = isset($reviewData['accuracy_white']) ? (float)$reviewData['accuracy_white'] : null;
     $accBlack = isset($reviewData['accuracy_black']) ? (float)$reviewData['accuracy_black'] : null;
 
-    $reviewId = 'review-' . generateUuid();
+    $pdo->beginTransaction();
+    try {
+        $reviewId = 'review-' . generateUuid();
 
-    $stmt = $pdo->prepare('INSERT INTO game_reviews (
-        id, game_id, engine_version, move_classifications, accuracy_white, accuracy_black, created_at
-    ) VALUES (?, ?, ?, ?, ?, ?, NOW())
-    ON DUPLICATE KEY UPDATE
-        engine_version = VALUES(engine_version),
-        move_classifications = VALUES(move_classifications),
-        accuracy_white = VALUES(accuracy_white),
-        accuracy_black = VALUES(accuracy_black)');
+        $stmt = $pdo->prepare('INSERT INTO game_reviews (
+            id, game_id, engine_version, accuracy_white, accuracy_black, created_at
+        ) VALUES (?, ?, ?, ?, ?, NOW())
+        ON DUPLICATE KEY UPDATE
+            engine_version = VALUES(engine_version),
+            accuracy_white = VALUES(accuracy_white),
+            accuracy_black = VALUES(accuracy_black)');
 
-    $stmt->execute([$reviewId, $gameId, $engineVersion, $classJson, $accWhite, $accBlack]);
+        $stmt->execute([$reviewId, $gameId, $engineVersion, $accWhite, $accBlack]);
 
-    $fetch = $pdo->prepare('SELECT * FROM game_reviews WHERE game_id = ?');
-    $fetch->execute([$gameId]);
-    $saved = $fetch->fetch();
+        $fetch = $pdo->prepare('SELECT * FROM game_reviews WHERE game_id = ?');
+        $fetch->execute([$gameId]);
+        $saved = $fetch->fetch();
 
-    jsonResponse(normalizeGameReview($saved));
+        if (is_array($moveClass)) {
+            $pdo->prepare('DELETE FROM review_moves WHERE review_id = ?')->execute([$saved['id']]);
+
+            $insertMove = $pdo->prepare('INSERT INTO review_moves
+                (review_id, ply, move_number, color, san, uci, fen_before, fen_after,
+                 eval_before_cp, eval_after_played_cp, eval_after_best_cp,
+                 winpct_before, winpct_after_played, winpct_after_best, winpct_loss,
+                 classification_id, six_tier_classification_id, is_sacrifice, engine_depth, multipv_used,
+                 eval_white_view, is_mate, mate_in, best_move_uci, accuracy, expected_points_lost)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
+
+            foreach ($moveClass as $move) {
+                if (!is_array($move) || !isset($move['ply'])) {
+                    continue;
+                }
+                $displayId = resolveClassificationTypeId(
+                    $pdo,
+                    $move['classificationLabel'] ?? null,
+                    $move['classification'] ?? null,
+                    $move['classificationSymbol'] ?? null,
+                    $move['classificationColor'] ?? null
+                );
+                $sixId = resolveClassificationTypeId($pdo, $move['six_tier_label'] ?? null);
+
+                $insertMove->execute([
+                    $saved['id'],
+                    (int) $move['ply'],
+                    isset($move['moveNumber']) ? (int) $move['moveNumber'] : null,
+                    $move['color'] ?? null,
+                    $move['san'] ?? null,
+                    $move['uci'] ?? null,
+                    $move['fenBefore'] ?? null,
+                    $move['fenAfter'] ?? null,
+                    $move['evalBefore'] ?? $move['eval_before_cp'] ?? null,
+                    $move['evalAfter'] ?? $move['eval_after_played_cp'] ?? null,
+                    $move['eval_after_best_cp'] ?? null,
+                    $move['winpct_before'] ?? null,
+                    $move['winpct_after_played'] ?? null,
+                    $move['winpct_after_best'] ?? null,
+                    $move['winpct_loss'] ?? null,
+                    $displayId,
+                    $sixId,
+                    !empty($move['is_sacrifice']) ? 1 : 0,
+                    $move['engine_depth'] ?? null,
+                    $move['multipv_used'] ?? null,
+                    $move['evalWhiteView'] ?? null,
+                    !empty($move['isMate']) ? 1 : 0,
+                    $move['mateIn'] ?? null,
+                    $move['bestMoveUci'] ?? null,
+                    $move['accuracy'] ?? null,
+                    $move['expectedPointsLost'] ?? null,
+                ]);
+            }
+        }
+
+        $pdo->commit();
+        jsonResponse(normalizeGameReview($pdo, $saved));
+    } catch (\Exception $e) {
+        $pdo->rollBack();
+        jsonError('Failed to save game review: ' . $e->getMessage(), 500);
+    }
 }
 
 

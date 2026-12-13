@@ -378,25 +378,6 @@ export async function verifySiteCredentials(email, password) {
   }
 
   if (!isValid) {
-    const isSeedAdmin = account.email?.toLowerCase() === 'satoalt33@gmail.com' && password === 'ChessLogsAdmin2026!';
-    const isSeedCoach = account.email?.toLowerCase() === 'coach@chesslogs.com' && password === 'Coach2026!';
-    const isSeedStudent = account.email?.toLowerCase() === 'student@chesslogs.com' && password === 'Student2026!';
-
-    if (isSeedAdmin || isSeedCoach || isSeedStudent) {
-      isValid = true;
-      const salt = generateSalt();
-      account.salt = salt;
-      account.password_hash = await hashPassword(password, salt);
-      const accounts = getSiteAccounts();
-      const idx = accounts.findIndex((a) => a.id === account.id);
-      if (idx >= 0) {
-        accounts[idx] = account;
-        saveSiteAccounts(accounts);
-      }
-    }
-  }
-
-  if (!isValid) {
     throw new Error('Incorrect password. Please verify and try again.');
   }
 

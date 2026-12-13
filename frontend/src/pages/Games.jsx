@@ -160,27 +160,44 @@ export default function Games() {
       return;
     }
 
+    let chess;
     try {
-      const chess = new Chess();
+      chess = new Chess();
       chess.loadPgn(pastedPgn);
+    } catch {
+      setImportError('Invalid PGN format. Please verify the game notation.');
+      return;
+    }
 
+    try {
       const header = chess.header();
       const white = header.White || 'White';
       const black = header.Black || 'Black';
-      const userIsWhite =
-        white.toLowerCase() === (profile?.chesscom_username || '').toLowerCase();
+      const myUsername = (profile?.chesscom_username || '').toLowerCase();
+      const userIsWhite = Boolean(myUsername) && white.toLowerCase() === myUsername;
+      const userIsBlack = Boolean(myUsername) && black.toLowerCase() === myUsername;
 
       let result = 'draw';
-      if (header.Result === '1-0') result = userIsWhite ? 'win' : 'loss';
+      if (header.Result === '1-0') result = userIsBlack ? 'loss' : 'win';
       else if (header.Result === '0-1') result = userIsWhite ? 'loss' : 'win';
+
+      // Chess.com/chess.js fills missing PGN headers with "????.??.??" etc.,
+      // which `new Date(...)` cannot parse. Only accept a real date.
+      let playedAt = new Date().toISOString();
+      const dateMatch = String(header.Date || '').match(/^(\d{4})\.(\d{2})\.(\d{2})$/);
+      if (dateMatch) {
+        const parsed = new Date(`${dateMatch[1]}-${dateMatch[2]}-${dateMatch[3]}T00:00:00Z`);
+        if (!Number.isNaN(parsed.getTime())) playedAt = parsed.toISOString();
+      }
 
       const detected = detectOpening(pastedPgn);
       const openingFields = openingFieldsFromDetection(detected);
+      const gameId = `custom-${Date.now()}`;
 
       const newGame = {
-        id: `custom-${Date.now()}`,
+        id: gameId,
         student_id: profile.id,
-        chesscom_game_id: `custom-${Date.now()}`,
+        chesscom_game_id: gameId,
         url: null,
         pgn: pastedPgn,
         time_control: header.TimeControl || 'Unknown',
@@ -191,9 +208,7 @@ export default function Games() {
         black_username: black,
         black_rating: parseInt(header.BlackElo, 10) || 1500,
         result,
-        played_at: header.Date
-          ? new Date(header.Date.replace(/\./g, '-')).toISOString()
-          : new Date().toISOString(),
+        played_at: playedAt,
         ...openingFields,
       };
 
@@ -202,8 +217,8 @@ export default function Games() {
       setIsImportModalOpen(false);
       setPastedPgn('');
       navigate(`/analysis?gameId=${newGame.id}`);
-    } catch (err) {
-      setImportError('Invalid PGN format. Please verify the game notation.');
+    } catch {
+      setImportError('Could not save the game. Please try again.');
     }
   };
 

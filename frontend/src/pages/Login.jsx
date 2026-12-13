@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { ChessKnightIcon } from '../components/ChessIcons';
 import { LogIn, AlertCircle, CheckCircle2, Eye, EyeOff, ShieldCheck, ArrowRight } from 'lucide-react';
@@ -7,6 +7,22 @@ import { LogIn, AlertCircle, CheckCircle2, Eye, EyeOff, ShieldCheck, ArrowRight 
 export default function Login() {
   const { signInWithEmail, profile: authProfile } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+
+  const goAfterLogin = (role) => {
+    const from = location.state?.from;
+    if (from && typeof from.pathname === 'string' && from.pathname !== '/login') {
+      navigate(from.pathname + (from.search || ''), { replace: true });
+      return;
+    }
+    if (role === 'admin') {
+      navigate('/admin');
+    } else if (role === 'coach') {
+      navigate('/coach');
+    } else {
+      navigate('/dashboard');
+    }
+  };
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -23,13 +39,7 @@ export default function Login() {
     try {
       const result = await signInWithEmail(email.trim(), password);
       const role = result?.profile?.role || 'student';
-      if (role === 'admin') {
-        navigate('/admin');
-      } else if (role === 'coach') {
-        navigate('/coach');
-      } else {
-        navigate('/dashboard');
-      }
+      goAfterLogin(role);
     } catch (err) {
       setError(err.message || 'Failed to sign in. Please verify your credentials.');
     } finally {
@@ -44,9 +54,7 @@ export default function Login() {
     try {
       const result = await signInWithEmail(demoEmail, demoPass);
       const role = result?.profile?.role || 'student';
-      if (role === 'admin') navigate('/admin');
-      else if (role === 'coach') navigate('/coach');
-      else navigate('/dashboard');
+      goAfterLogin(role);
     } catch (err) {
       setError(err.message || 'Demo login failed. Please try again.');
     } finally {

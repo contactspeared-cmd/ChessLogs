@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { getChatContacts, getChatMessages, sendChatMessage } from '../lib/communityStore';
+import { getChatContacts, getChatMessages, sendChatMessage, markMessagesRead } from '../lib/communityStore';
 import {
   MessageSquare,
   Send,
@@ -28,7 +28,7 @@ export default function Chat() {
   }, [profile?.id, profile?.role]);
 
   const [activeContactId, setActiveContactId] = useState(
-    requestedRecipient || (contacts[0]?.id || 'coach-magnus-uuid')
+    requestedRecipient || (contacts[0]?.id || '')
   );
   const [messages, setMessages] = useState([]);
   const [inputText, setInputText] = useState('');
@@ -43,6 +43,7 @@ export default function Chat() {
 
   const loadMessages = () => {
     if (!profile?.id || !activeContactId) return;
+    markMessagesRead(profile.id, activeContactId);
     const msgs = getChatMessages(profile.id, activeContactId);
     setMessages(msgs);
   };
@@ -50,6 +51,12 @@ export default function Chat() {
   useEffect(() => {
     loadMessages();
   }, [profile?.id, activeContactId]);
+
+  useEffect(() => {
+    if (requestedRecipient && requestedRecipient !== activeContactId) {
+      setActiveContactId(requestedRecipient);
+    }
+  }, [requestedRecipient]);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });

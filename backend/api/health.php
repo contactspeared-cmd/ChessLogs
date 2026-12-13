@@ -6,7 +6,7 @@ require_once __DIR__ . '/config/db.php';
 
 try {
     $pdo = getDbConnection();
-    $stmt = $pdo->query('SELECT COUNT(*) as user_count FROM profiles');
+    $stmt = $pdo->query('SELECT COUNT(*) as user_count FROM users');
     $count = $stmt->fetch()['user_count'] ?? 0;
 
     jsonResponse([
