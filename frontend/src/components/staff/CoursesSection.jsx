@@ -1,14 +1,14 @@
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { deleteCourse } from '../../lib/db';
-import { courseUptake, matchesQuery, percent, plural, uniqueOptions } from '../../lib/staffStats';
+import { courseUptake, matchesQuery, percent, plural, uniqueOptions , matchesDate} from '../../lib/staffStats';
 import useQueryFilters from '../../lib/useQueryFilters';
 import AssignDialog from './AssignDialog';
 import { BarList } from './charts';
 import CourseEditor from './CourseEditor';
-import { Button, DataTable, DeleteDialog, Dialog, EmptyNote, Figures, FilterBar, Meter, MonitorStrip, Notice, PageHeader, SearchField, SelectFilter } from './ui';
+import { Button, DataTable, DeleteDialog, Dialog, EmptyNote, Figures, FilterBar, Meter, MonitorStrip, Notice, PageHeader, SearchField, SelectFilter , DateFilter} from './ui';
 
-const FILTERS = { q: '', format: 'all', side: 'all', author: 'all', state: 'all', rating: '' };
+const FILTERS = { date: '', q: '', format: 'all', side: 'all', author: 'all', state: 'all', rating: '' };
 
 export default function CoursesSection({ role, courses, students, profile, reload }) {
   const navigate = useNavigate();
@@ -22,7 +22,7 @@ export default function CoursesSection({ role, courses, students, profile, reloa
   const rows = useMemo(() => courses.map((c) => ({ ...c, uptake: courseUptake(c, students) })), [courses, students]);
   const authors = useMemo(() => uniqueOptions(courses, (c) => c.created_by || 'none', (c) => c.coach_name), [courses]);
 
-  const shown = rows.filter((c) => {
+  const shown = rows.filter((c) => matchesDate(c.created_at, filters.date)).filter((c) => {
     const rating = Number(filters.rating);
     return (
       matchesQuery(filters.q, c.title, c.description, c.coach_name, ...(c.chapters || []).map((ch) => ch.title)) &&
@@ -120,6 +120,7 @@ export default function CoursesSection({ role, courses, students, profile, reloa
         <SelectFilter label="Side" value={filters.side} onChange={(v) => setFilter('side', v)} allLabel="Both sides" options={[{ value: 'white', label: 'White' }, { value: 'black', label: 'Black' }]} />
         {role === 'admin' && <SelectFilter label="Author" value={filters.author} onChange={(v) => setFilter('author', v)} allLabel="All authors" options={authors} />}
         <SelectFilter label="Suits rating" value={filters.rating} onChange={(v) => setFilter('rating', v)} options={[{ value: '', label: 'Any rating' }, ...[800, 1000, 1200, 1400, 1600, 1800, 2000, 2200].map((r) => ({ value: String(r), label: String(r) }))]} />
+              <DateFilter value={filters.date} onChange={(v) => setFilter('date', v)} />
       </FilterBar>
 
       <MonitorStrip>

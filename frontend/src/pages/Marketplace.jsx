@@ -1,7 +1,8 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { getAllMarketplaceCourses, enrollInCourse, isStudentEnrolled } from '../lib/db';
+import { matchesDate } from '../lib/staffStats';
 import {
   BookOpen,
   CheckCircle2,
@@ -64,6 +65,17 @@ export default function Marketplace() {
   const [tagFilter, setTagFilter] = useState('All');
   const [currency, setCurrency] = useState('$USD');
   const [comingSoonOnly, setComingSoonOnly] = useState(false);
+  const [customDate, setCustomDate] = useState('');
+  const [enrollTarget, setEnrollTarget] = useState(null);
+
+  useEffect(() => {
+    if (!enrollTarget) return undefined;
+    const onKey = (e) => {
+      if (e.key === 'Escape') setEnrollTarget(null);
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [enrollTarget]);
 
   const [sortBy, setSortBy] = useState('Recommended');
   const [viewMode, setViewMode] = useState('grid');
@@ -156,6 +168,7 @@ export default function Marketplace() {
         (tagFilter === 'Wishlist' && Boolean(c.wishlisted));
 
       const matchComingSoon = !comingSoonOnly || Boolean(c.coming_soon || c.release_year === 2026);
+      const matchDate = matchesDate(c.created_at, customDate);
 
       return (
         matchSearch &&
@@ -166,7 +179,8 @@ export default function Marketplace() {
         matchSection &&
         matchPrice &&
         matchTag &&
-        matchComingSoon
+        matchComingSoon &&
+        matchDate
       );
     });
 
@@ -189,6 +203,7 @@ export default function Marketplace() {
     tagFilter,
     comingSoonOnly,
     sortBy,
+    customDate,
     profile?.id,
   ]);
 
@@ -200,6 +215,7 @@ export default function Marketplace() {
 
   const handleEnroll = async (courseId) => {
     if (!profile?.id) {
+      setEnrollTarget(null);
       navigate('/login');
       return;
     }
@@ -207,6 +223,7 @@ export default function Marketplace() {
     enrollInCourse(courseId, profile.id);
     setTimeout(() => {
       setEnrollingId(null);
+      setEnrollTarget(null);
       setEnrolledNotice('Course successfully added to your active study dashboard!');
       setTimeout(() => setEnrolledNotice(''), 3500);
     }, 400);
@@ -223,6 +240,7 @@ export default function Marketplace() {
     setTagFilter('All');
     setCurrency('$USD');
     setComingSoonOnly(false);
+    setCustomDate('');
     setCurrentPage(1);
   };
 
@@ -324,6 +342,47 @@ export default function Marketplace() {
           {renderFilterGroup('SECTION', SECTIONS, section, setSection)}
           {renderFilterGroup('PRICE', PRICES, priceFilter, setPriceFilter)}
           {renderFilterGroup('TAGS', TAGS, tagFilter, setTagFilter)}
+
+          <div className="space-y-2 pt-3" style={{ borderTop: '1px solid var(--border)' }}>
+            <div
+              className="text-[11px] font-bold tracking-wider uppercase"
+              style={{ color: 'var(--secondary)' }}
+            >
+              CUSTOM DATE
+            </div>
+            <div className="flex items-center gap-2">
+              <input
+                type="text"
+                inputMode="numeric"
+                placeholder="dd/mm/yyyy"
+                aria-label="Only courses created on or after this date (dd/mm/yyyy)"
+                className="field w-full"
+                value={customDate}
+                onChange={(e) => {
+                  setCustomDate(e.target.value);
+                  setCurrentPage(1);
+                }}
+              />
+              {customDate && (
+                <button
+                  type="button"
+                  onClick={() => setCustomDate('')}
+                  className="btn ghost text-xs min-h-[32px] px-2"
+                  aria-label="Clear custom date"
+                >
+                  ✕
+                </button>
+              )}
+            </div>
+            {customDate && !/^\d{1,2}\/\d{1,2}\/\d{4}$/.test(customDate.trim()) && (
+              <p className="text-xs" style={{ color: 'var(--danger, #d0663f)' }}>
+                Use the format dd/mm/yyyy
+              </p>
+            )}
+            <p className="text-xs" style={{ color: 'var(--secondary)' }}>
+              Shows courses added on or after this date.
+            </p>
+          </div>
 
           <div className="space-y-2 pt-3" style={{ borderTop: '1px solid var(--border)' }}>
             <div
@@ -516,7 +575,7 @@ export default function Marketplace() {
                         ) : (
                           <button
                             type="button"
-                            onClick={() => handleEnroll(course.id)}
+                            onClick={() => setEnrollTarget(course)}
                             disabled={enrollingId === course.id}
                             className="btn primary flex-1"
                           >
@@ -578,6 +637,71 @@ export default function Marketplace() {
           )}
         </div>
       </div>
+
+      {enrollTarget && (
+        <div className="overlay" onClick={() => setEnrollTarget(null)}>
+          <div
+            className="dialog card card-body space-y-4"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="enroll-overview-title"
+            onClick={(e) => e.stopPropagation()}
+            style={{ background: 'var(--surface)' }}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <div className="eyebrow">COURSE OVERVIEW</div>
+                <h2 id="enroll-overview-title" className="text-xl" style={{ fontFamily: 'Fraunces, Georgia, serif', fontWeight: 500 }}>
+                  {enrollTarget.title}
+                </h2>
+                <p className="text-xs" style={{ color: 'var(--secondary)' }}>
+                  By {enrollTarget.coach_name || 'ChessLogs Coach'} · Elo {enrollTarget.min_elo || 0}–{enrollTarget.max_elo || 2400} ·{' '}
+                  {enrollTarget.chapters?.length || 0} chapters · {enrollTarget.trained_side === 'black' ? 'Black' : enrollTarget.trained_side === 'both' ? 'Both sides' : 'White'} repertoire
+                </p>
+              </div>
+              <button type="button" className="icon" aria-label="Close course overview" onClick={() => setEnrollTarget(null)}>
+                ✕
+              </button>
+            </div>
+
+            {enrollTarget.description && <p className="text-sm">{enrollTarget.description}</p>}
+
+            {enrollTarget.chapters?.length > 0 && (
+              <div className="space-y-2">
+                <h3 className="text-sm font-semibold m-0">What you will study</h3>
+                <ol className="list-decimal space-y-1 pl-5 text-sm">
+                  {enrollTarget.chapters.map((chapter, i) => (
+                    <li key={chapter.id || i}>
+                      <span className="font-medium">{chapter.title || `Chapter ${i + 1}`}</span>
+                      {chapter.description && (
+                        <span style={{ color: 'var(--secondary)' }}> - {chapter.description}</span>
+                      )}
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            )}
+
+            <p className="text-xs" style={{ color: 'var(--secondary)' }}>
+              Enrolling adds this course to your study dashboard. You can unenroll any time from My Courses.
+            </p>
+
+            <div className="flex justify-end gap-2">
+              <button type="button" className="btn" onClick={() => setEnrollTarget(null)}>
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="btn primary"
+                disabled={enrollingId === enrollTarget.id}
+                onClick={() => handleEnroll(enrollTarget.id)}
+              >
+                {enrollingId === enrollTarget.id ? 'Enrolling...' : 'Enroll in this course'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -1,11 +1,11 @@
 import { useNavigate } from 'react-router-dom';
-import { assignmentProgress, average, averageByBucket, buildBuckets, countByBucket, daysSince, inRange, inRatingBand, matchesQuery, openingStats, percent, plural, RANGES, RATING_BANDS, ratingBands, ratingOf, record, RESULT_COLORS, uniqueOptions } from '../../lib/staffStats';
+import { assignmentProgress, average, averageByBucket, buildBuckets, countByBucket, daysSince, inRange, inRatingBand, matchesQuery, openingStats, percent, plural, RANGES, RATING_BANDS, ratingBands, ratingOf, record, RESULT_COLORS, uniqueOptions , matchesDate} from '../../lib/staffStats';
 import useQueryFilters from '../../lib/useQueryFilters';
 import Attention from './Attention';
 import { BarList, Crosstable, LineChart, SplitBar } from './charts';
-import { Button, EmptyNote, Figures, FilterBar, MonitorStrip, Notice, PageHeader, Panel, SearchField, SelectFilter } from './ui';
+import { Button, EmptyNote, Figures, FilterBar, MonitorStrip, Notice, PageHeader, Panel, SearchField, SelectFilter , DateFilter} from './ui';
 
-const FILTERS = { q: '', range: '90d', time: 'all', rating: 'all' };
+const FILTERS = { q: '', range: '90d', time: 'all', rating: 'all', date: '' };
 const ROWS = 12;
 
 export default function CoachOverview({ data, onOpenStudent }) {
@@ -17,7 +17,7 @@ export default function CoachOverview({ data, onOpenStudent }) {
 
   const people = students.filter((s) => matchesQuery(filters.q, s.display_name, s.email, s.chesscom_username) && inRatingBand(ratingOf(s), filters.rating));
   const ids = new Set(people.map((s) => s.id));
-  const played = games.filter((g) => ids.has(g.studentId) && inRange(g.played_at, range) && (filters.time === 'all' || g.time_class === filters.time));
+  const played = games.filter((g) => ids.has(g.studentId) && inRange(g.played_at, range) && matchesDate(g.played_at, filters.date) && (filters.time === 'all' || g.time_class === filters.time));
   const buckets = buildBuckets(range, played.map((g) => g.played_at));
   const totals = record(played);
   const accuracy = average(played.map((g) => g.accuracy));
@@ -66,6 +66,7 @@ export default function CoachOverview({ data, onOpenStudent }) {
         <SelectFilter label="Played" value={range} onChange={(v) => setFilter('range', v)} options={RANGES} />
         <SelectFilter label="Time control" value={filters.time} onChange={(v) => setFilter('time', v)} allLabel="Any" options={uniqueOptions(games, (g) => g.time_class, (g) => g.time_class[0].toUpperCase() + g.time_class.slice(1))} />
         <SelectFilter label="Rating" value={filters.rating} onChange={(v) => setFilter('rating', v)} allLabel="Any rating" options={RATING_BANDS} />
+              <DateFilter value={filters.date} onChange={(v) => setFilter('date', v)} />
       </FilterBar>
 
       <Panel

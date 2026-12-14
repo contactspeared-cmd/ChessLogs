@@ -1,12 +1,12 @@
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { average, averageByBucket, buildBuckets, countByBucket, daysSince, formatAgo, inRange, matchesQuery, openingStats, percent, RANGES, ratingBands, record, ROLE_COLORS, toDate } from '../../lib/staffStats';
+import { average, averageByBucket, buildBuckets, countByBucket, daysSince, formatAgo, inRange, matchesQuery, openingStats, percent, RANGES, ratingBands, record, ROLE_COLORS, toDate , matchesDate} from '../../lib/staffStats';
 import useQueryFilters from '../../lib/useQueryFilters';
 import Attention from './Attention';
 import { BarList, Crosstable, LineChart, SplitBar } from './charts';
-import { DataTable, EmptyNote, Figures, FilterBar, MonitorStrip, Notice, PageHeader, Panel, SearchField, SelectFilter } from './ui';
+import { DataTable, EmptyNote, Figures, FilterBar, MonitorStrip, Notice, PageHeader, Panel, SearchField, SelectFilter , DateFilter} from './ui';
 
-const FILTERS = { range: '12m' };
+const FILTERS = { range: '12m', date: '' };
 const oldest = (items, getDate) => Math.max(0, ...items.map((i) => daysSince(getDate(i)) || 0));
 
 export function buildActivity({ accounts, credentials, enrollments, courses, tickets, feedback, history }) {
@@ -42,7 +42,7 @@ export default function AdminOverview({ data }) {
   const { range } = filters;
   const go = (query) => () => navigate(`/admin?tab=${query}`);
 
-  const inGames = games.filter((g) => inRange(g.played_at, range));
+  const inGames = games.filter((g) => inRange(g.played_at, range) && matchesDate(g.played_at, filters.date));
   const newAccounts = accounts.filter((a) => inRange(a.created_at, range));
   const buckets = buildBuckets(range, [...accounts.map((a) => a.created_at), ...games.map((g) => g.played_at)]);
   const totals = record(inGames);
@@ -92,6 +92,7 @@ export default function AdminOverview({ data }) {
 
       <FilterBar>
         <SelectFilter label="Show activity from" value={range} onChange={(v) => setFilter('range', v)} options={RANGES} />
+              <DateFilter value={filters.date} onChange={(v) => setFilter('date', v)} />
       </FilterBar>
 
       <Panel title="Activity" note="Each row is shaded against its own busiest period. Select a row name to open that page.">

@@ -1,12 +1,12 @@
 import { useMemo, useState } from 'react';
 import { assignCourseToStudents } from '../../lib/db';
 import { useNavigate } from 'react-router-dom';
-import { assignmentProgress, average, daysSince, formatAgo, formatDate, inRatingBand, matchesQuery, percent, plural, RATING_BANDS, ratingBands, ratingOf, record, RESULT_COLORS } from '../../lib/staffStats';
+import { assignmentProgress, average, daysSince, formatAgo, formatDate, inRatingBand, matchesQuery, percent, plural, RATING_BANDS, ratingBands, ratingOf, record, RESULT_COLORS , matchesDate} from '../../lib/staffStats';
 import useQueryFilters from '../../lib/useQueryFilters';
 import { BarList, RecordBar, SplitBar } from './charts';
-import { Button, DataTable, Dialog, EmptyNote, Field, Figures, FilterBar, inputClass, Meter, MonitorStrip, Notice, PageHeader, Person, SearchField, SelectFilter } from './ui';
+import { Button, DataTable, Dialog, EmptyNote, Field, Figures, FilterBar, inputClass, Meter, MonitorStrip, Notice, PageHeader, Person, SearchField, SelectFilter , DateFilter} from './ui';
 
-const FILTERS = { q: '', rating: 'all', coaching: 'all', activity: 'all', work: 'all' };
+const FILTERS = { date: '', q: '', rating: 'all', coaching: 'all', activity: 'all', work: 'all' };
 const ACTIVITY = [
   { key: 'active', label: 'Played in the last 2 weeks', color: '#78a94a' },
   { key: 'quiet', label: 'Quiet for longer', color: '#ddd6a3' },
@@ -143,7 +143,7 @@ export default function StudentsSection({ data, onOpenStudent }) {
   const { filters, setFilter, resetFilters, isFiltered } = useQueryFilters(FILTERS);
   const rows = useMemo(() => describeStudents({ students, games, enrollments, coursesById }), [students, games, enrollments, coursesById]);
 
-  const shown = rows.filter(
+  const shown = rows.filter((s) => matchesDate(s.created_at, filters.date)).filter(
     (s) =>
       matchesQuery(filters.q, s.display_name, s.email, s.chesscom_username) &&
       inRatingBand(s.rating, filters.rating) &&
@@ -180,6 +180,7 @@ export default function StudentsSection({ data, onOpenStudent }) {
         <SelectFilter label="Coaching" value={filters.coaching} onChange={(v) => setFilter('coaching', v)} allLabel="Everyone" options={[{ value: 'approved', label: 'Coached by you' }, { value: 'pending', label: 'Request waiting' }, { value: 'none', label: 'No request' }]} />
         <SelectFilter label="Activity" value={filters.activity} onChange={(v) => setFilter('activity', v)} allLabel="Any" options={ACTIVITY.map((a) => ({ value: a.key, label: a.label }))} />
         <SelectFilter label="Courses" value={filters.work} onChange={(v) => setFilter('work', v)} allLabel="Any progress" options={[{ value: 'none', label: 'None assigned' }, { value: 'unstarted', label: 'Not started' }, { value: 'underway', label: 'Underway' }, { value: 'finished', label: 'Finished' }]} />
+              <DateFilter value={filters.date} onChange={(v) => setFilter('date', v)} />
       </FilterBar>
 
       <MonitorStrip>
