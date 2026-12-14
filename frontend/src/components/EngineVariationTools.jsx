@@ -114,7 +114,7 @@ export default function EngineVariationTools({ pgn, onPgnChange }) {
 
   if (!pgn?.trim()) {
     return (
-      <p className="text-[11px] text-slate-500">
+      <p className="text-[11px] text-[var(--secondary)]">
         Add a chapter PGN first to insert engine variations.
       </p>
     );
@@ -122,21 +122,21 @@ export default function EngineVariationTools({ pgn, onPgnChange }) {
 
   if (!parsed.ok || parsed.history.length === 0) {
     return (
-      <p className="text-[11px] text-rose-400">Could not parse chapter PGN for variations.</p>
+      <p className="text-[11px] text-rose-500">Could not parse chapter PGN for variations.</p>
     );
   }
 
   return (
-    <div className="space-y-2 bg-slate-950/60 border border-slate-800 rounded-lg p-3">
+    <div className="card p-3 space-y-2 bg-[var(--surface)]">
       <div className="flex items-center justify-between gap-2 flex-wrap">
-        <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+        <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--secondary)]">
           Engine variations
         </p>
         <button
           type="button"
           onClick={fetchAlternatives}
           disabled={loading || !fenBeforeSelected}
-          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-300 text-[11px] font-semibold border border-cyan-500/25 disabled:opacity-40"
+          className="btn text-[11px] min-h-[34px] px-2.5 py-1 bg-[var(--subtle)] text-[var(--primary)] border-[var(--border)]"
         >
           {loading ? (
             <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -165,8 +165,8 @@ export default function EngineVariationTools({ pgn, onPgnChange }) {
               }}
               className={`px-2 py-0.5 rounded text-[11px] font-mono border transition-colors ${
                 selected
-                  ? 'bg-cyan-500/20 text-cyan-200 border-cyan-500/40'
-                  : 'bg-slate-900 text-slate-400 border-slate-800 hover:border-slate-600'
+                  ? 'bg-[var(--subtle)] text-[var(--primary)] border-[var(--primary)] font-semibold'
+                  : 'bg-[var(--raised)] text-[var(--secondary)] border-[var(--border)] hover:text-[var(--text)]'
               }`}
             >
               {label}
@@ -175,20 +175,20 @@ export default function EngineVariationTools({ pgn, onPgnChange }) {
         })}
       </div>
 
-      {error && <p className="text-[11px] text-amber-300/90">{error}</p>}
+      {error && <p className="text-[11px] text-amber-600 dark:text-amber-400">{error}</p>}
 
       {alts.length > 0 && (
         <ul className="space-y-1.5">
           {alts.map((alt) => (
             <li
               key={alt.sans.join('-')}
-              className="flex items-center justify-between gap-2 rounded-lg bg-slate-900 border border-slate-800 px-2.5 py-1.5"
+              className="row bg-[var(--raised)] px-2.5 py-1.5 min-h-0"
             >
               <div className="min-w-0">
-                <p className="text-xs font-mono text-white truncate">
+                <p className="text-xs font-mono text-[var(--text)] truncate">
                   {alt.sans.join(' ')}
                 </p>
-                <p className="text-[10px] text-slate-500">
+                <p className="text-[10px] text-[var(--secondary)]">
                   {alt.isMate
                     ? `Mate in ${Math.abs(alt.mateIn || 0)}`
                     : typeof alt.scoreCp === 'number'
@@ -199,7 +199,7 @@ export default function EngineVariationTools({ pgn, onPgnChange }) {
               <button
                 type="button"
                 onClick={() => insertAlt(alt)}
-                className="shrink-0 px-2.5 py-1 rounded-lg bg-emerald-600/80 hover:bg-emerald-500 text-white text-[11px] font-bold"
+                className="btn primary shrink-0 text-[11px] min-h-[32px] px-2.5 py-1"
               >
                 Insert
               </button>

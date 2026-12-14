@@ -335,7 +335,7 @@ export default function MoveTrainer() {
 
   if (loading) {
     return (
-      <div className="py-32 text-center text-slate-400 text-sm font-medium">
+      <div className="py-32 text-center text-sm font-medium" style={{ color: 'var(--secondary)' }}>
         Loading Move Trainer…
       </div>
     );
@@ -343,12 +343,9 @@ export default function MoveTrainer() {
 
   if (!course) {
     return (
-      <div className="max-w-4xl mx-auto py-16 text-center space-y-4">
-        <h2 className="text-xl font-bold text-white">Course not found</h2>
-        <button
-          onClick={() => navigate('/courses')}
-          className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-sm"
-        >
+      <div className="card empty max-w-md mx-auto my-12">
+        <h2>Course not found</h2>
+        <button type="button" onClick={() => navigate('/courses')} className="btn primary text-xs">
           Return to Courses
         </button>
       </div>
@@ -358,37 +355,35 @@ export default function MoveTrainer() {
   const trainColor = resolveTrainColor(course.chapters || [], trainedSide);
   const trainColorLabel =
     trainColor === 'both' ? 'Both sides' : trainColor === 'w' ? 'White' : 'Black';
-  const progressPct =
-    queue.length > 0
-      ? Math.round((queueIndex / queue.length) * 100)
-      : 0;
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+    <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <button
+          type="button"
           onClick={() => navigate(`/courses/${courseId}`)}
-          className="inline-flex items-center gap-2 text-xs font-semibold text-slate-400 hover:text-white transition-colors"
+          className="btn ghost text-xs"
         >
           <ArrowLeft className="w-4 h-4" />
           <span>Back to Course</span>
         </button>
 
-        <span className="inline-flex items-center gap-1.5 text-xs font-mono font-medium text-cyan-400 bg-cyan-500/10 px-3 py-1 rounded-full border border-cyan-500/20">
-          <Brain className="w-3.5 h-3.5 text-cyan-600" />
-          Move Trainer
+        <span className="pill inline-flex items-center gap-1.5 font-mono">
+          <Brain className="w-3.5 h-3.5" style={{ color: 'var(--primary)' }} />
+          <span>Move Trainer</span>
         </span>
       </div>
 
       {phase === 'lobby' && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          <div className="lg:col-span-8 bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-sm space-y-5">
-            <div>
-              <h1 className="text-2xl font-extrabold text-white flex items-center gap-2">
-                <Sparkles className="w-6 h-6 text-cyan-600" />
-                {course.title}
-              </h1>
-              <p className="text-sm text-slate-400 mt-2 leading-relaxed">
+          <div className="lg:col-span-8 card card-body space-y-5">
+            <div className="page-heading !mb-0">
+              <div className="eyebrow">
+                <span className="dot" />
+                <span>SPACED REPETITION</span>
+              </div>
+              <h1 className="!text-2xl sm:!text-3xl">{course.title}</h1>
+              <p className="text-sm leading-relaxed">
                 Chessable-style spaced repetition: you&apos;re shown a position from this course,
                 play the correct move from memory, then review again on a schedule so the line sticks.
               </p>
@@ -397,15 +392,15 @@ export default function MoveTrainer() {
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
               <StatPill icon={Layers} label="Cards" value={deckStats.total} />
               <StatPill icon={Target} label="Due" value={deckStats.due} accent="amber" />
-              <StatPill icon={Sparkles} label="New" value={deckStats.new} accent="cyan" />
-              <StatPill icon={Trophy} label="Learned" value={deckStats.learned} accent="emerald" />
+              <StatPill icon={Sparkles} label="New" value={deckStats.new} accent="primary" />
+              <StatPill icon={Trophy} label="Learned" value={deckStats.learned} accent="primary" />
             </div>
 
             <div className="space-y-2">
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+              <p className="text-xs font-semibold uppercase tracking-wider" style={{ color: 'var(--secondary)' }}>
                 Deck source
               </p>
-              <div className="flex flex-wrap gap-2">
+              <div className="tabs" role="group" aria-label="Deck source">
                 {[
                   { id: 'auto', label: 'Auto (key moves → full line)' },
                   { id: 'annotations', label: 'Coach key moves only' },
@@ -414,12 +409,9 @@ export default function MoveTrainer() {
                   <button
                     key={opt.id}
                     type="button"
+                    aria-pressed={deckMode === opt.id}
                     onClick={() => setDeckMode(opt.id)}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-semibold border transition-colors ${
-                      deckMode === opt.id
-                        ? 'bg-cyan-500/10 text-cyan-300 border-cyan-300 font-bold'
-                        : 'bg-slate-950 text-slate-300 border-slate-800 hover:bg-slate-800'
-                    }`}
+                    className="text-xs"
                   >
                     {opt.label}
                   </button>
@@ -428,26 +420,25 @@ export default function MoveTrainer() {
             </div>
 
             <div className="space-y-2">
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+              <p className="text-xs font-semibold uppercase tracking-wider" style={{ color: 'var(--secondary)' }}>
                 Session pacing
               </p>
-              <label className="inline-flex items-center gap-2 text-xs text-slate-300 cursor-pointer select-none">
+              <label className="inline-flex items-center gap-2 text-xs cursor-pointer select-none" style={{ color: 'var(--text)' }}>
                 <input
                   type="checkbox"
                   checked={autoAdvance}
                   onChange={(e) => toggleAutoAdvance(e.target.checked)}
-                  className="rounded border-slate-700 bg-slate-900 text-cyan-600 focus:ring-cyan-500/40"
                 />
                 Auto-advance after correct moves (skip confirmation)
               </label>
-              <p className="text-[11px] text-slate-400">
-                Training side: <span className="text-slate-200 font-semibold">{trainColorLabel}</span>
+              <p className="text-xs">
+                Training side: <strong style={{ color: 'var(--text)' }}>{trainColorLabel}</strong>
                 {trainedSide ? ' (from course settings)' : ' (inferred from annotations)'}
               </p>
             </div>
 
             {cards.length === 0 ? (
-              <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 text-xs text-slate-400">
+              <div className="notice !mb-0 text-xs">
                 This course has no PGN walkthrough moves to train yet. Ask your coach to add
                 annotated walkthrough chapters, or open a walkthrough course.
               </div>
@@ -455,7 +446,7 @@ export default function MoveTrainer() {
               <button
                 type="button"
                 onClick={startSession}
-                className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold shadow-sm transition-all"
+                className="btn primary"
               >
                 <Brain className="w-4 h-4" />
                 <span>
@@ -469,9 +460,11 @@ export default function MoveTrainer() {
             )}
           </div>
 
-          <div className="lg:col-span-4 bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-sm space-y-3">
-            <h3 className="text-sm font-bold text-white uppercase tracking-wider">How it works</h3>
-            <ol className="space-y-3 text-xs text-slate-400 list-decimal list-inside leading-relaxed font-medium">
+          <aside className="lg:col-span-4 card card-body space-y-3">
+            <h3 className="text-xs font-semibold uppercase tracking-wider" style={{ color: 'var(--secondary)' }}>
+              How it works
+            </h3>
+            <ol className="space-y-2.5 text-xs list-decimal list-inside leading-relaxed" style={{ color: 'var(--secondary)' }}>
               <li>A position from your course appears on the board.</li>
               <li>Play the move you studied — no engine help.</li>
               <li>Correct answers schedule the card further out (spaced repetition).</li>
@@ -480,35 +473,18 @@ export default function MoveTrainer() {
             <button
               type="button"
               onClick={() => navigate(`/courses/${courseId}`)}
-              className="w-full mt-2 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold border border-slate-800 transition-colors"
+              className="btn w-full text-xs mt-2"
             >
               Study chapter walkthrough first
             </button>
-          </div>
+          </aside>
         </div>
       )}
 
       {phase === 'training' && currentCard && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          <div className="lg:col-span-8 bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-sm space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <p className="text-[11px] font-mono uppercase text-slate-400 font-medium">
-                  Card {queueIndex + 1} / {queue.length} · {currentCard.chapterTitle}
-                </p>
-                <h2 className="text-lg font-bold text-white mt-0.5">Find the move</h2>
-              </div>
-              <div className="w-40">
-                <div className="h-1.5 rounded-full bg-slate-800 border border-slate-800 overflow-hidden">
-                  <div
-                    className="h-full bg-emerald-600 transition-all"
-                    style={{ width: `${progressPct}%` }}
-                  />
-                </div>
-              </div>
-            </div>
-
-            <div className="w-full max-w-full overflow-hidden flex flex-col items-center">
+        <div className="study">
+          <div className="card card-body space-y-4 min-w-0">
+            <div className="w-full max-w-[520px] mx-auto overflow-hidden flex flex-col items-center">
               <ChessboardView
                 position={fen}
                 onPieceDrop={handlePieceDrop}
@@ -519,65 +495,42 @@ export default function MoveTrainer() {
               />
             </div>
 
-            {feedback && (
-              <div
-                className={`p-4 rounded-xl text-xs flex items-start gap-3 ${
-                  feedback.type === 'success'
-                    ? 'bg-emerald-500/10 text-emerald-900 border border-emerald-500/20 font-medium'
-                    : feedback.type === 'hint'
-                    ? 'bg-amber-500/10 text-amber-300 border border-amber-500/20 font-medium'
-                    : feedback.type === 'reveal'
-                    ? 'bg-rose-500/10 text-rose-900 border border-rose-500/20 font-medium'
-                    : 'bg-rose-500/10 text-rose-900 border border-rose-500/20 font-medium'
-                }`}
-              >
-                {feedback.type === 'success' ? (
-                  <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
-                ) : feedback.type === 'hint' ? (
-                  <Lightbulb className="w-5 h-5 text-amber-600 shrink-0" />
-                ) : (
-                  <XCircle className="w-5 h-5 text-rose-600 shrink-0" />
-                )}
-                <p className="leading-relaxed">{feedback.message}</p>
-              </div>
-            )}
-
             <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 onClick={showHint}
                 disabled={revealed || awaitingGrade}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold border border-slate-800 disabled:opacity-40 transition-colors"
+                className="btn text-xs"
               >
-                <Lightbulb className="w-3.5 h-3.5 text-amber-600" />
-                Hint
+                <Lightbulb className="w-3.5 h-3.5" style={{ color: 'color-mix(in srgb, #d97706 80%, var(--text))' }} />
+                <span>Hint</span>
               </button>
               <button
                 type="button"
                 onClick={revealSolution}
                 disabled={revealed || awaitingGrade}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold border border-slate-800 disabled:opacity-40 transition-colors"
+                className="btn text-xs"
               >
-                <Eye className="w-3.5 h-3.5 text-rose-600" />
-                Reveal
+                <Eye className="w-3.5 h-3.5" style={{ color: 'color-mix(in srgb, #dc2626 80%, var(--text))' }} />
+                <span>Reveal</span>
               </button>
               <button
                 type="button"
                 onClick={() => loadCardOntoBoard(currentCard)}
                 disabled={awaitingGrade}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold border border-slate-800 disabled:opacity-40 transition-colors"
+                className="btn text-xs"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
-                Reset
+                <span>Reset</span>
               </button>
 
               {awaitingConfirm && (
                 <button
                   type="button"
                   onClick={confirmAndAdvance}
-                  className="ml-auto inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm"
+                  className="btn primary text-xs ml-auto"
                 >
-                  Correct — continue
+                  <span>Correct — continue</span>
                   <ChevronRight className="w-3.5 h-3.5" />
                 </button>
               )}
@@ -586,65 +539,108 @@ export default function MoveTrainer() {
                 <button
                   type="button"
                   onClick={continueAfterReveal}
-                  className="ml-auto inline-flex items-center gap-1.5 px-4 py-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-700 text-white text-xs font-bold shadow-sm"
+                  className="btn primary text-xs ml-auto"
                 >
-                  Continue
+                  <span>Continue</span>
                   <ChevronRight className="w-3.5 h-3.5" />
                 </button>
               )}
             </div>
           </div>
 
-          <div className="lg:col-span-4 space-y-4">
-            <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-sm space-y-3">
-              <h3 className="text-sm font-bold text-white">This session</h3>
+          <aside className="card card-body space-y-4">
+            <div>
+              <p className="text-xs font-mono uppercase" style={{ color: 'var(--secondary)' }}>
+                Card {queueIndex + 1} / {queue.length} · {currentCard.chapterTitle}
+              </p>
+              <h2 className="text-lg mt-1">Find the move</h2>
+              <progress value={queueIndex} max={queue.length} />
+            </div>
+
+            {feedback ? (
+              <div
+                role="status"
+                className="notice !mb-0 text-xs flex items-start gap-2.5"
+                style={
+                  feedback.type === 'error' || feedback.type === 'reveal'
+                    ? {
+                        background: 'rgba(185, 28, 28, 0.1)',
+                        border: '1px solid rgba(185, 28, 28, 0.25)',
+                        color: 'color-mix(in srgb, #dc2626 80%, var(--text))',
+                      }
+                    : feedback.type === 'hint'
+                    ? {
+                        background: 'rgba(217, 119, 6, 0.12)',
+                        border: '1px solid rgba(217, 119, 6, 0.25)',
+                        color: 'color-mix(in srgb, #d97706 80%, var(--text))',
+                      }
+                    : { color: 'var(--text)' }
+                }
+              >
+                {feedback.type === 'success' ? (
+                  <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" style={{ color: 'var(--primary)' }} />
+                ) : feedback.type === 'hint' ? (
+                  <Lightbulb className="w-4 h-4 shrink-0 mt-0.5" />
+                ) : (
+                  <XCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                )}
+                <p className="leading-relaxed" style={{ color: 'inherit' }}>{feedback.message}</p>
+              </div>
+            ) : (
+              <p className="text-xs" role="status">
+                Play the booked move on the board to advance.
+              </p>
+            )}
+
+            <div className="pt-3 space-y-3" style={{ borderTop: '1px solid var(--border)' }}>
+              <h3 className="text-xs font-semibold uppercase tracking-wider" style={{ color: 'var(--secondary)' }}>
+                This session
+              </h3>
               <div className="grid grid-cols-3 gap-2 text-center">
                 <MiniStat label="Done" value={sessionStats.reviewed} />
-                <MiniStat label="Hit" value={sessionStats.correct} tone="emerald" />
-                <MiniStat label="Miss" value={sessionStats.wrong} tone="rose" />
+                <MiniStat label="Hit" value={sessionStats.correct} tone="primary" />
+                <MiniStat label="Miss" value={sessionStats.wrong} tone="danger" />
               </div>
               <button
                 type="button"
                 onClick={() => setPhase('lobby')}
-                className="w-full py-2 rounded-xl text-xs font-semibold text-slate-400 hover:text-white border border-slate-800 hover:bg-slate-950 transition-colors"
+                className="btn w-full text-xs"
               >
                 End session early
               </button>
             </div>
-          </div>
+          </aside>
         </div>
       )}
 
       {phase === 'summary' && (
-        <div className="max-w-xl mx-auto bg-slate-900 border border-slate-800 rounded-2xl p-8 shadow-sm text-center space-y-5">
-          <div className="mx-auto w-14 h-14 rounded-2xl bg-emerald-500/10 text-emerald-600 flex items-center justify-center border border-emerald-500/20">
+        <div className="max-w-xl mx-auto card card-body text-center space-y-5">
+          <div className="tile mx-auto !w-14 !h-14">
             <Trophy className="w-7 h-7" />
           </div>
           <div>
-            <h2 className="text-xl font-extrabold text-white">Session complete</h2>
-            <p className="text-sm text-slate-400 mt-1">
+            <h2>Session complete</h2>
+            <p className="text-sm mt-1">
               Spaced repetition updated — due cards will return when you&apos;re ready.
             </p>
           </div>
           <div className="grid grid-cols-3 gap-3">
             <MiniStat label="Reviewed" value={sessionStats.reviewed} />
-            <MiniStat label="Correct" value={sessionStats.correct} tone="emerald" />
-            <MiniStat label="Missed" value={sessionStats.wrong} tone="rose" />
+            <MiniStat label="Correct" value={sessionStats.correct} tone="primary" />
+            <MiniStat label="Missed" value={sessionStats.wrong} tone="danger" />
           </div>
           <div className="flex flex-wrap justify-center gap-2 pt-2">
             <button
               type="button"
-              onClick={() => {
-                setPhase('lobby');
-              }}
-              className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold border border-slate-800 transition-colors"
+              onClick={() => setPhase('lobby')}
+              className="btn text-xs"
             >
               Back to lobby
             </button>
             <button
               type="button"
               onClick={startSession}
-              className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition-colors"
+              className="btn primary text-xs"
             >
               Train again
             </button>
@@ -655,34 +651,49 @@ export default function MoveTrainer() {
   );
 }
 
-function StatPill({ icon: Icon, label, value, accent = 'slate' }) {
-  const tones = {
-    slate: 'text-white',
-    amber: 'text-amber-400',
-    cyan: 'text-cyan-400',
-    emerald: 'text-emerald-400',
-  };
+function StatPill({ icon: Icon, label, value, accent = 'default' }) {
+  const color =
+    accent === 'primary'
+      ? 'var(--primary)'
+      : accent === 'amber'
+      ? 'color-mix(in srgb, #d97706 80%, var(--text))'
+      : 'var(--text)';
+
   return (
-    <div className="rounded-xl bg-slate-950 border border-slate-800 p-3 text-center">
-      <Icon className={`w-4 h-4 mx-auto mb-1 ${tones[accent]}`} />
-      <div className={`text-lg font-extrabold font-mono ${tones[accent]}`}>{value}</div>
-      <div className="text-[10px] uppercase tracking-wider text-slate-400 font-semibold">
+    <div
+      className="rounded-xl p-3 text-center"
+      style={{ background: 'var(--surface)', border: '1px solid var(--border)' }}
+    >
+      <Icon className="w-4 h-4 mx-auto mb-1" style={{ color }} />
+      <div className="text-lg font-bold font-mono" style={{ color }}>
+        {value}
+      </div>
+      <div className="text-[10px] uppercase tracking-wider font-semibold" style={{ color: 'var(--secondary)' }}>
         {label}
       </div>
     </div>
   );
 }
 
-function MiniStat({ label, value, tone = 'slate' }) {
-  const tones = {
-    slate: 'text-white',
-    emerald: 'text-emerald-400',
-    rose: 'text-rose-400',
-  };
+function MiniStat({ label, value, tone = 'default' }) {
+  const color =
+    tone === 'primary'
+      ? 'var(--primary)'
+      : tone === 'danger'
+      ? 'color-mix(in srgb, #dc2626 80%, var(--text))'
+      : 'var(--text)';
+
   return (
-    <div className="rounded-xl bg-slate-950 border border-slate-800 p-3">
-      <div className={`text-lg font-extrabold font-mono ${tones[tone]}`}>{value}</div>
-      <div className="text-[10px] uppercase text-slate-400 font-semibold">{label}</div>
+    <div
+      className="rounded-xl p-3"
+      style={{ background: 'var(--surface)', border: '1px solid var(--border)' }}
+    >
+      <div className="text-lg font-bold font-mono" style={{ color }}>
+        {value}
+      </div>
+      <div className="text-[10px] uppercase font-semibold" style={{ color: 'var(--secondary)' }}>
+        {label}
+      </div>
     </div>
   );
 }

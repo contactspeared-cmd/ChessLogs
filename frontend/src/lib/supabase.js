@@ -45,3 +45,33 @@ export async function probeSupabaseHealth() {
     return false;
   }
 }
+
+/**
+ * Explicitly refresh the Supabase auth token / session.
+ * Returns the refreshed session if successful, or null.
+ */
+export async function refreshSupabaseToken() {
+  if (!isSupabaseConfigured) return null;
+  try {
+    const { data, error } = await supabase.auth.refreshSession();
+    if (error) {
+      return null;
+    }
+    return data.session;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Get the active Supabase session safely.
+ */
+export async function getSupabaseSession() {
+  if (!isSupabaseConfigured) return null;
+  try {
+    const { data } = await supabase.auth.getSession();
+    return data?.session || null;
+  } catch {
+    return null;
+  }
+}

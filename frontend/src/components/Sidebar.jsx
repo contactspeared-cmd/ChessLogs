@@ -1,43 +1,51 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { ChessKnightIcon } from './ChessIcons';
 import {
-  ShieldAlert,
   GraduationCap,
   HelpCircle,
   MessageCircle,
   ShoppingBag,
   User,
   LogOut,
-  ChevronLeft,
-  ChevronRight,
-  Menu,
-  X,
-  CheckCircle2,
   BookOpen,
   Users,
   LayoutDashboard,
   ClipboardList,
   BookMarked,
-  ArrowRight,
+  Sun,
+  Moon,
+  MessageSquare,
 } from 'lucide-react';
 
-export default function Sidebar({ collapsed: collapsedProp, onCollapsedChange }) {
+export default function Sidebar({ theme = 'auto', setTheme, dark = false }) {
   const { profile, isAdmin, isCoach, signOut } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
-  const [collapsedLocal, setCollapsedLocal] = useState(false);
-  const [mobileOpen, setMobileOpen] = useState(false);
-  const collapsed = collapsedProp ?? collapsedLocal;
-  const setCollapsed = (value) => {
-    setCollapsedLocal(value);
-    onCollapsedChange?.(value);
-  };
+
+  if (!isAdmin && !isCoach) {
+    return null;
+  }
 
   const handleLogout = async () => {
     await signOut();
     navigate('/login');
+  };
+
+  const cycleTheme = () => {
+    const order = ['light', 'dark', 'auto'];
+    const next = order[(order.indexOf(theme) + 1) % order.length];
+    if (setTheme) {
+      setTheme(next);
+    } else {
+      try {
+        localStorage.setItem('chesslogs-theme', next);
+        const mq = window.matchMedia('(prefers-color-scheme: dark)');
+        const isDark = next === 'dark' || (next === 'auto' && mq.matches);
+        document.documentElement.dataset.theme = isDark ? 'dark' : 'light';
+        window.dispatchEvent(new Event('chesslogs-theme-change'));
+      } catch {}
+    }
   };
 
   const adminLinks = [
@@ -47,6 +55,7 @@ export default function Sidebar({ collapsed: collapsedProp, onCollapsedChange })
     { name: 'Coach Applications', path: '/admin?tab=coaches', tab: 'coaches', icon: ClipboardList },
     { name: 'Enrollment Requests', path: '/admin?tab=enrollments', tab: 'enrollments', icon: GraduationCap },
     { name: 'Marketplace', path: '/marketplace', icon: ShoppingBag },
+    { name: 'Messages', path: '/messages', icon: MessageSquare },
     { name: 'Support Desk', path: '/support', icon: HelpCircle },
     { name: 'Feedback Hub', path: '/feedback', icon: MessageCircle },
     { name: 'Admin Profile', path: '/profile', icon: User },
@@ -54,7 +63,9 @@ export default function Sidebar({ collapsed: collapsedProp, onCollapsedChange })
 
   const coachLinks = [
     { name: 'Coach Studio', path: '/coach', icon: GraduationCap },
+    { name: 'My Learning Portal', path: '/dashboard', icon: BookOpen },
     { name: 'Marketplace', path: '/marketplace', icon: ShoppingBag },
+    { name: 'Messages', path: '/messages', icon: MessageSquare },
     { name: 'Help & Support', path: '/support', icon: HelpCircle },
     { name: 'Community Feedback', path: '/feedback', icon: MessageCircle },
     { name: 'Coach Profile', path: '/profile', icon: User },
@@ -71,155 +82,53 @@ export default function Sidebar({ collapsed: collapsedProp, onCollapsedChange })
   };
 
   return (
-    <>
-      <div className="lg:hidden fixed top-0 left-0 right-0 z-40 bg-slate-900 border-b border-slate-800 px-4 py-3 flex items-center justify-between shadow-xl">
-        <Link to={isAdmin ? '/admin' : '/coach'} className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-lg bg-emerald-600 flex items-center justify-center text-white shadow-md shadow-emerald-600/30">
-            <ChessKnightIcon className="w-5 h-5" />
+    <aside className="portal-nav" aria-label={isAdmin ? 'Admin portal navigation' : 'Coach portal navigation'}>
+      <div className="flex items-center justify-between gap-2 px-1 pb-2 border-b border-[var(--border)] max-[850px]:hidden">
+        <div className="min-w-0">
+          <div className="text-xs font-semibold text-[var(--text)] truncate">
+            {profile?.display_name || (isAdmin ? 'Admin' : 'Coach')}
           </div>
-          <span className="font-extrabold text-base tracking-tight text-white">
-            ChessLogs
-          </span>
-          <span className={`text-[10px] uppercase font-bold tracking-wider px-1.5 py-0.5 rounded border ${isAdmin ? 'bg-purple-500/10 text-purple-400 border-purple-500/20' : 'bg-amber-500/10 text-amber-400 border-amber-500/20'}`}>
-            {isAdmin ? 'Admin' : 'Coach'}
-          </span>
-        </Link>
-        <button
-          onClick={() => setMobileOpen(!mobileOpen)}
-          className="p-2 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800"
-          aria-label="Toggle menu"
-        >
-          {mobileOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-        </button>
+          <div className="text-[11px] text-[var(--secondary)] truncate">
+            {isAdmin ? 'System Administrator' : 'Certified Coach'}
+          </div>
+        </div>
+        <span className="pill">{isAdmin ? 'Admin' : 'Coach'}</span>
       </div>
 
-      {mobileOpen && (
-        <div
-          className="lg:hidden fixed inset-0 z-40 bg-black/60 backdrop-blur-sm"
-          onClick={() => setMobileOpen(false)}
-        />
-      )}
-
-      <aside
-        className={`fixed top-0 bottom-0 left-0 z-50 bg-slate-900 border-r border-slate-800 transition-all duration-300 flex flex-col justify-between shadow-2xl text-white ${
-          collapsed ? 'w-20' : 'w-64'
-        } ${
-          mobileOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
-        }`}
-      >
-        <div>
-          <div className="h-16 border-b border-slate-800 px-4 flex items-center justify-between">
-            <Link
-              to={isAdmin ? '/admin' : '/coach'}
-              onClick={() => setMobileOpen(false)}
-              className="flex items-center gap-2.5 overflow-hidden"
-            >
-              <div className="w-9 h-9 rounded-xl bg-emerald-600 flex items-center justify-center text-white shrink-0 shadow-md shadow-emerald-600/30">
-                <ChessKnightIcon className="w-5 h-5" />
-              </div>
-              {!collapsed && (
-                <div className="truncate">
-                  <div className="flex items-center gap-1.5">
-                    <span className="font-extrabold text-base tracking-tight text-white">
-                      ChessLogs
-                    </span>
-                    <span className={`text-[9px] uppercase font-bold tracking-wider px-1.5 py-0.5 rounded border ${isAdmin ? 'bg-purple-500/10 text-purple-400 border-purple-500/20' : 'bg-amber-500/10 text-amber-400 border-amber-500/20'}`}>
-                      {isAdmin ? 'Admin' : 'Coach'}
-                    </span>
-                  </div>
-                </div>
-              )}
-            </Link>
-
-            <button
-              onClick={() => setCollapsed(!collapsed)}
-              className="hidden lg:flex p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
-              title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-            >
-              {collapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
-            </button>
-          </div>
-
-          <div className="p-3">
-            <div className={`p-2.5 rounded-xl bg-slate-950 border border-slate-800 flex items-center gap-3 ${collapsed ? 'justify-center' : ''}`}>
-              <img
-                src={
-                  profile?.avatar_url ||
-                  'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop&q=80'
-                }
-                alt={profile?.display_name || 'User'}
-                className="w-9 h-9 rounded-full object-cover border border-emerald-500/40 shrink-0"
-              />
-              {!collapsed && (
-                <div className="min-w-0 flex-1">
-                  <div className="text-xs font-bold text-white truncate">
-                    {profile?.display_name || (isAdmin ? 'Admin' : 'Coach')}
-                  </div>
-                  <div className="text-[11px] text-slate-400 truncate flex items-center gap-1">
-                    <CheckCircle2 className="w-3 h-3 text-emerald-400" />
-                    <span>{isAdmin ? 'System Administrator' : 'Certified Coach'}</span>
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
-
-          <nav className="px-3 py-2 space-y-0.5">
-            {links.map((item) => {
-              const Icon = item.icon;
-              const active = isActive(item);
-              return (
-                <Link
-                  key={item.path}
-                  to={item.path}
-                  onClick={() => setMobileOpen(false)}
-                  title={collapsed ? item.name : undefined}
-                  className={`flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-semibold transition-all ${
-                    active
-                      ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 shadow-sm'
-                      : 'text-slate-300 hover:text-white hover:bg-slate-800'
-                  } ${collapsed ? 'justify-center' : ''}`}
-                >
-                  <Icon className={`w-4 h-4 shrink-0 ${active ? 'text-emerald-400' : 'text-slate-400'}`} />
-                  {!collapsed && <span className="truncate">{item.name}</span>}
-                </Link>
-              );
-            })}
-          </nav>
-        </div>
-
-        <div className="p-3 border-t border-slate-800 space-y-1.5">
-          {isCoach && (
-            <Link
-              to="/dashboard"
-              onClick={() => setMobileOpen(false)}
-              className={`flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold text-amber-400 hover:text-white hover:bg-amber-500/10 border border-transparent hover:border-amber-500/20 transition-all ${
-                collapsed ? 'justify-center' : ''
-              }`}
-              title="My Learning Portal"
-            >
-              <BookOpen className="w-4 h-4 shrink-0 text-amber-400" />
-              {!collapsed && (
-                <span className="flex items-center gap-1.5">
-                  My Learning Portal
-                  <ArrowRight className="w-3 h-3" />
-                </span>
-              )}
-            </Link>
-          )}
-
-          <button
-            onClick={handleLogout}
-            className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-xs font-semibold text-rose-400 hover:bg-rose-500/10 transition-colors ${
-              collapsed ? 'justify-center' : ''
-            }`}
-            title="Sign out"
+      {links.map((item) => {
+        const Icon = item.icon;
+        const active = isActive(item);
+        return (
+          <Link
+            key={item.path}
+            to={item.path}
+            className={`btn ${active ? 'active' : 'ghost'}`}
+            aria-current={active ? 'page' : undefined}
           >
-            <LogOut className="w-4 h-4 shrink-0 text-rose-400" />
-            {!collapsed && <span>Sign Out</span>}
-          </button>
-        </div>
-      </aside>
-    </>
+            <Icon className="w-4 h-4 shrink-0" />
+            <span className="truncate">{item.name}</span>
+          </Link>
+        );
+      })}
+
+      <button
+        type="button"
+        className="icon"
+        title={`Theme: ${theme} (click to cycle)`}
+        aria-label={`Theme: ${theme}`}
+        onClick={cycleTheme}
+      >
+        {dark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+      </button>
+
+      <button
+        type="button"
+        onClick={handleLogout}
+        className="btn ghost text-red-600 dark:text-red-400"
+      >
+        <LogOut className="w-4 h-4 shrink-0" />
+        <span>Sign Out</span>
+      </button>
+    </aside>
   );
 }

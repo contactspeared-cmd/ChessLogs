@@ -52,6 +52,8 @@ CREATE TABLE IF NOT EXISTS `users` (
   `chesscom_username` VARCHAR(100) NULL,
   `bio` TEXT NULL,
   `rating` INT NULL COMMENT 'Single chess rating (replaces elo_rating/current_elo)',
+  `suspended_at` DATETIME NULL COMMENT 'Set while the account is suspended',
+  `suspension_reason` VARCHAR(255) NULL,
   `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),

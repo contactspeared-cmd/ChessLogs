@@ -1,49 +1,117 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { ChessKnightIcon, ChessBoardIcon, ChessCrownIcon } from '../components/ChessIcons';
-import {
-  Sparkles,
-  Zap,
-  BookOpen,
-  Award,
-  CheckCircle2,
-  Users,
-  ArrowRight,
-  TrendingUp,
-  ShieldCheck,
-  Star,
-  Activity,
-  Layers,
-} from 'lucide-react';
+import { ArrowRight, Target, Activity, Users, RefreshCw } from 'lucide-react';
+
+const POSITION = [
+  'r.bq.rk.',
+  'ppp..ppp',
+  '..np.n..',
+  '..b.p...',
+  '..B.P...',
+  '..NP.N..',
+  'PPP..PPP',
+  'R.BQ.RK.',
+].join('');
+
+const PIECES = { r: '♜', n: '♞', b: '♝', q: '♛', k: '♚', p: '♟' };
+const PIECE_NAMES = { r: 'rook', n: 'knight', b: 'bishop', q: 'queen', k: 'king', p: 'pawn' };
+
+function BoardPiece({ piece }) {
+  const [failed, setFailed] = useState(false);
+  const isWhite = piece === piece.toUpperCase();
+  const kind = piece.toLowerCase();
+
+  if (failed) {
+    return (
+      <span aria-hidden="true" className={isWhite ? 'white-piece' : 'black-piece'}>
+        {PIECES[kind]}
+      </span>
+    );
+  }
+
+  return (
+    <img
+      className="pointer-events-none absolute inset-0 size-full object-contain"
+      src={`https://images.chesscomfiles.com/chess-themes/pieces/neo/150/${isWhite ? 'w' : 'b'}${kind}.png`}
+      alt=""
+      draggable={false}
+      onError={() => setFailed(true)}
+    />
+  );
+}
+
+export function StudyBoard({ flip = false, move = 0, onMove }) {
+  const [selected, setSelected] = useState('');
+  const cells = POSITION.split('');
+  if (move % 2 === 1) {
+    cells[42] = '.';
+    cells[25] = 'N';
+  }
+
+  return (
+    <div className="board" aria-label="Chessboard">
+      {Array.from({ length: 64 }, (_, i) => {
+        const j = flip ? 63 - i : i;
+        const p = cells[j];
+        const square = 'abcdefgh'[j % 8] + (8 - Math.floor(j / 8));
+        const isDark = (i + Math.floor(i / 8)) % 2 === 1;
+        const isMarked = ['c3', 'b5', selected].includes(square);
+        const pieceDesc =
+          p === '.'
+            ? ''
+            : `, ${p === p.toUpperCase() ? 'white' : 'black'} ${PIECE_NAMES[p.toLowerCase()]}`;
+
+        return (
+          <button
+            type="button"
+            key={i}
+            aria-label={`${square}${pieceDesc}`}
+            aria-pressed={selected === square}
+            tabIndex={onMove ? 0 : -1}
+            className={`${isDark ? 'dark-square' : 'light-square'} ${isMarked ? 'marked' : ''}`}
+            onClick={() => {
+              if (selected && selected !== square) {
+                onMove?.(square);
+                setSelected('');
+              } else {
+                setSelected(square);
+              }
+            }}
+          >
+            {p !== '.' && <BoardPiece key={p} piece={p} />}
+            {i % 8 === 0 && <small className="rank z-1">{square[1]}</small>}
+            {i >= 56 && <small className="file z-1">{square[0]}</small>}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
 
 export default function Landing() {
   const { user } = useAuth();
+  const [move, setMove] = useState(0);
+  const [flip, setFlip] = useState(false);
 
   const features = [
     {
-      title: 'MoveTrainer Spaced Repetition',
-      desc: 'Lock chess opening lines, tactical motifs, and endgame conversion techniques into muscle memory with automated interval reviews.',
-      icon: Zap,
-      color: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20',
+      title: 'Train with intention',
+      desc: 'Make good moves second nature with MoveTrainer spaced repetition.',
+      icon: Target,
+      to: '/courses',
     },
     {
-      title: 'Stockfish 18 NNUE Evaluations',
-      desc: 'In-browser WASM engine calculations provide instant Expected Points Lost (EPL), classification badges, and blunder diagnostics.',
+      title: 'Understand your games',
+      desc: 'Go beyond the result with local Stockfish 18 NNUE evaluations and EPL.',
       icon: Activity,
-      color: 'bg-cyan-500/10 text-cyan-400 border-cyan-500/20',
+      to: '/analysis',
     },
     {
-      title: 'Grandmaster Author Studio',
-      desc: 'Curriculum authored by verified FIDE trainers and masters. Browse free marketplace repertoires with variation commentary.',
-      icon: Award,
-      color: 'bg-amber-500/10 text-amber-400 border-amber-500/20',
-    },
-    {
-      title: 'Direct Coach Mentorship',
-      desc: 'Study any course freely on your own, or apply for official 1-on-1 private mentoring with certified federation instructors.',
+      title: 'Learn with a coach',
+      desc: 'Study open repertoires or apply for 1-on-1 mentorship with FIDE trainers.',
       icon: Users,
-      color: 'bg-purple-500/10 text-purple-400 border-purple-500/20',
+      to: '/marketplace',
     },
   ];
 
@@ -55,6 +123,7 @@ export default function Landing() {
       chapters: 2,
       side: 'Black',
       rating: 4.9,
+      piece: '♞',
     },
     {
       title: 'Rook & Pawn Endgames: Lucena & Philidor',
@@ -63,6 +132,7 @@ export default function Landing() {
       chapters: 1,
       side: 'White',
       rating: 4.8,
+      piece: '♜',
     },
     {
       title: 'The Italian Game: Giuoco Piano & Evans Gambit',
@@ -71,229 +141,219 @@ export default function Landing() {
       chapters: 1,
       side: 'White',
       rating: 4.9,
+      piece: '♔',
+    },
+  ];
+
+  const featuredCoaches = [
+    {
+      id: 'coach-magnus-uuid',
+      name: 'Magnus Carlsen',
+      title: 'GM',
+      elo: '2850 FIDE',
+      specialty: 'Openings & Endgames',
+      note: 'FIDE Senior Trainer · Open enrollment courses',
+    },
+    {
+      id: 'coach-magnus-uuid',
+      name: 'Sofia Marin',
+      title: 'IM',
+      elo: '2450 FIDE',
+      specialty: 'Classical Repertoires',
+      note: 'Structured opening preparation & game review',
+    },
+    {
+      id: 'coach-magnus-uuid',
+      name: 'Daniel Reyes',
+      title: 'GM',
+      elo: '2618 FIDE',
+      specialty: 'Tactics & Calculation',
+      note: 'Practical middlegame calculation & motifs',
     },
   ];
 
   return (
-    <div className="space-y-16 pb-16">
-      <section className="relative overflow-hidden bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950 border-b border-slate-800 pt-12 pb-20">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
-            <div className="lg:col-span-7 space-y-6 text-center lg:text-left">
-              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 text-xs font-bold tracking-wide">
-                <Sparkles className="w-3.5 h-3.5" />
-                <span>Next-Gen Chess LMS &amp; Spaced Repetition</span>
-              </div>
+    <div>
+      <section className="hero wrap">
+        <div className="hero-copy">
+          <div className="eyebrow">
+            <span className="dot" />
+            <span>THE CHESS STUDY ROOM</span>
+          </div>
 
-              <h1 className="text-4xl sm:text-5xl lg:text-6xl font-black text-white tracking-tight leading-[1.1]">
-                Learn chess fast with{' '}
-                <span className="text-emerald-600 underline decoration-emerald-300 underline-offset-8">
-                  science-backed
-                </span>{' '}
-                repetition.
-              </h1>
+          <h1>
+            Think deeper.
+            <br />
+            <em>Play better.</em>
+          </h1>
 
-              <p className="text-base sm:text-lg text-slate-400 max-w-xl mx-auto lg:mx-0 leading-relaxed">
-                ChessLogs brings Chessable-style MoveTrainer spaced repetition together with local Stockfish 18 NNUE analytics and verified federation coach masterclasses.
-              </p>
+          <p>
+            A quieter place to get better at chess. Build lasting opening knowledge with MoveTrainer spaced repetition, analyze with Stockfish 18 NNUE, and learn from verified coaches.
+          </p>
 
-              <div className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-3.5 pt-2">
-                {user ? (
-                  <Link
-                    to="/dashboard"
-                    className="w-full sm:w-auto px-7 py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm shadow-lg shadow-emerald-600/30 transition-all flex items-center justify-center gap-2"
-                  >
-                    <span>Open Learning Dashboard</span>
-                    <ArrowRight className="w-4 h-4" />
-                  </Link>
-                ) : (
-                  <>
-                    <Link
-                      to="/signup"
-                      className="w-full sm:w-auto px-7 py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm shadow-lg shadow-emerald-600/30 transition-all flex items-center justify-center gap-2"
-                    >
-                      <span>Get Started Free</span>
-                      <ArrowRight className="w-4 h-4" />
-                    </Link>
-                    <Link
-                      to="/marketplace"
-                      className="w-full sm:w-auto px-6 py-3.5 rounded-2xl bg-slate-900 hover:bg-slate-950 text-slate-200 font-bold text-sm border border-slate-700 shadow-sm transition-all"
-                    >
-                      Browse Marketplace
-                    </Link>
-                  </>
-                )}
-              </div>
+          <div className="flex gap-3 flex-wrap">
+            {user ? (
+              <Link to="/dashboard" className="btn primary">
+                <span>Open learning dashboard</span>
+                <ArrowRight className="w-4 h-4" />
+              </Link>
+            ) : (
+              <>
+                <Link to="/signup" className="btn primary">
+                  <span>Start learning</span>
+                  <ArrowRight className="w-4 h-4" />
+                </Link>
+                <Link to="/marketplace" className="btn">
+                  Explore courses
+                </Link>
+              </>
+            )}
+          </div>
 
-              <div className="flex items-center justify-center lg:justify-start gap-6 pt-4 text-xs font-semibold text-slate-400">
-                <div className="flex items-center gap-1.5">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                  <span>Free open access</span>
-                </div>
-                <div className="flex items-center gap-1.5">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                  <span>Stockfish 18 NNUE</span>
-                </div>
-                <div className="flex items-center gap-1.5">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                  <span>No credit card required</span>
-                </div>
-              </div>
+          <div className="hero-note">
+            <span className="mini-pieces">♘ ♜ ♔</span>
+            <span>Free open access · Stockfish 18 NNUE · Built for thoughtful practice</span>
+          </div>
+        </div>
+
+        <div className="board-stage">
+          <div className="stage-top">
+            <span>
+              <i />
+              POSITION OF THE DAY
+            </span>
+            <span>01 / 08</span>
+          </div>
+
+          <div className="stage-board">
+            <StudyBoard move={move} flip={flip} onMove={() => setMove((m) => m + 1)} />
+          </div>
+
+          <div className="stage-bottom">
+            <div>
+              <strong>Italian Game</strong>
+              <span>Classical development · White to move</span>
             </div>
-
-            <div className="lg:col-span-5 flex justify-center">
-              <div className="w-full max-w-md bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-2xl space-y-4">
-                <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-                  <div className="flex items-center gap-2">
-                    <div className="w-8 h-8 rounded-xl bg-emerald-600 flex items-center justify-center text-white">
-                      <ChessKnightIcon className="w-5 h-5" />
-                    </div>
-                    <div>
-                      <div className="text-xs font-extrabold text-white">MoveTrainer Studio</div>
-                      <div className="text-[10px] text-slate-400">Sicilian Dragon: Yugoslav Attack</div>
-                    </div>
-                  </div>
-                  <span className="text-[10px] font-bold text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2 py-0.5 rounded-full">
-                    Review Due
-                  </span>
-                </div>
-
-                <div className="aspect-square bg-slate-900 rounded-2xl p-3 flex flex-col justify-between text-white relative overflow-hidden">
-                  <div className="grid grid-cols-8 grid-rows-8 w-full h-full rounded-xl overflow-hidden border border-slate-800">
-                    {Array.from({ length: 64 }).map((_, i) => {
-                      const row = Math.floor(i / 8);
-                      const col = i % 8;
-                      const isDark = (row + col) % 2 === 1;
-                      return (
-                        <div
-                          key={i}
-                          className={`${
-                            isDark ? 'bg-[#769656]' : 'bg-[#eeeed2]'
-                          } flex items-center justify-center text-[10px]`}
-                        />
-                      );
-                    })}
-                  </div>
-                </div>
-
-                <div className="p-3 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-between text-xs">
-                  <div className="space-y-0.5">
-                    <span className="text-[10px] uppercase font-bold text-slate-400">Target Move</span>
-                    <div className="font-mono font-bold text-emerald-400">12... h4! Dynamic push</div>
-                  </div>
-                  <div className="text-right">
-                    <span className="text-[10px] uppercase font-bold text-slate-400">Accuracy</span>
-                    <div className="font-bold text-white">98.4%</div>
-                  </div>
-                </div>
-              </div>
-            </div>
+            <button
+              type="button"
+              className="icon"
+              title="Flip board"
+              aria-label="Flip board"
+              onClick={() => setFlip((f) => !f)}
+            >
+              <RefreshCw className="w-4 h-4" />
+            </button>
           </div>
         </div>
       </section>
 
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
-        <div className="text-center space-y-2 max-w-2xl mx-auto">
-          <span className="text-xs font-bold uppercase tracking-wider text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-3 py-1 rounded-full">
-            Engineered for Real Rating Gains
-          </span>
-          <h2 className="text-3xl font-extrabold text-white">
-            Everything you need to reach your next milestone
-          </h2>
-          <p className="text-xs sm:text-sm text-slate-400">
-            Combine structured repertoire memorization with deep position analysis.
-          </p>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-          {features.map((feat, idx) => {
+      <section className="feature-band">
+        <div className="wrap grid-3">
+          {features.map((feat) => {
             const Icon = feat.icon;
             return (
-              <div
-                key={idx}
-                className="bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-sm hover:shadow-md transition-shadow space-y-3"
-              >
-                <div className={`w-12 h-12 rounded-2xl flex items-center justify-center border ${feat.color}`}>
-                  <Icon className="w-6 h-6" />
+              <Link key={feat.title} to={feat.to} className="feature">
+                <span className="tile">
+                  <Icon className="w-5 h-5" />
+                </span>
+                <div>
+                  <h3>{feat.title}</h3>
+                  <p>{feat.desc}</p>
                 </div>
-                <h3 className="font-bold text-base text-white">{feat.title}</h3>
-                <p className="text-xs text-slate-400 leading-relaxed">{feat.desc}</p>
-              </div>
+              </Link>
             );
           })}
         </div>
       </section>
 
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
-        <div className="flex items-center justify-between">
+      <section className="wrap section">
+        <div className="section-head">
           <div>
-            <h2 className="text-2xl font-extrabold text-white">Featured Masterclasses</h2>
-            <p className="text-xs text-slate-400 mt-0.5">Explore open-enrollment courses authored by Grandmasters</p>
+            <div className="eyebrow">THE COURSE LIBRARY</div>
+            <h2>Find your next edge.</h2>
           </div>
-          <Link
-            to="/marketplace"
-            className="text-xs font-bold text-emerald-400 hover:underline flex items-center gap-1"
-          >
-            <span>View All Courses</span>
-            <ArrowRight className="w-3.5 h-3.5" />
+          <Link to="/marketplace" className="btn">
+            View all courses →
           </Link>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div className="grid-3">
           {popularCourses.map((c, i) => (
-            <div
-              key={i}
-              className="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-sm hover:shadow-md transition-shadow flex flex-col justify-between"
-            >
-              <div className="h-28 bg-gradient-to-r from-slate-900 via-slate-800 to-emerald-900 p-4 flex flex-col justify-between text-white">
-                <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-slate-900/20 self-start">
-                  {c.side} Repertoire
-                </span>
-                <span className="text-xs font-mono">{c.level}</span>
-              </div>
-
-              <div className="p-5 space-y-3">
-                <div className="flex items-center justify-between text-xs">
-                  <span className="font-bold text-slate-300">{c.author}</span>
-                  <div className="flex items-center gap-1 text-amber-500 font-bold">
-                    <Star className="w-3.5 h-3.5 fill-amber-500" />
-                    <span>{c.rating}</span>
-                  </div>
+            <article className="card course" key={c.title}>
+              <Link to="/marketplace" className={`cover cover-${i} w-full`} aria-label={`Open ${c.title}`}>
+                <div className="cover-grid" />
+                <span>{c.piece}</span>
+                <small>CHESSLOGS / {c.side.toUpperCase()} REPERTOIRE</small>
+              </Link>
+              <div className="card-body">
+                <div className="flex justify-between items-center gap-2 mb-2">
+                  <span className="pill">{c.level}</span>
+                  <span className="text-xs font-semibold" style={{ color: 'var(--secondary)' }}>
+                    ★ {c.rating}
+                  </span>
                 </div>
-                <h3 className="font-bold text-sm text-white line-clamp-1">{c.title}</h3>
-                <div className="pt-3 border-t border-slate-800 flex items-center justify-between">
-                  <span className="text-xs text-slate-400">{c.chapters} Chapters</span>
-                  <Link
-                    to="/marketplace"
-                    className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-colors"
-                  >
-                    Start Free
-                  </Link>
+                <h3>
+                  <Link to="/marketplace">{c.title}</Link>
+                </h3>
+                <p>with {c.author}</p>
+                <div className="meta">
+                  <span>{c.chapters} chapters</span>
+                  <Link to="/marketplace">Start free →</Link>
                 </div>
               </div>
-            </div>
+            </article>
           ))}
         </div>
       </section>
 
-      <section className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="bg-gradient-to-r from-emerald-600 to-teal-700 rounded-3xl p-8 sm:p-12 text-white text-center space-y-5 shadow-xl">
-          <h2 className="text-3xl font-extrabold tracking-tight">Ready to level up your chess?</h2>
-          <p className="text-sm text-emerald-100 max-w-xl mx-auto leading-relaxed">
-            Create your account today, sync your games, and start studying with Spaced Repetition and Stockfish 18 NNUE.
+      <section className="wrap section">
+        <div className="section-head">
+          <div>
+            <div className="eyebrow">COACH SPOTLIGHT</div>
+            <h2>Study with an expert.</h2>
+          </div>
+          <Link to="/marketplace" className="btn">
+            Meet the coaches →
+          </Link>
+        </div>
+
+        <div className="grid-3">
+          {featuredCoaches.map((coach) => (
+            <article className="card card-body" key={coach.name}>
+              <div className="avatar">
+                {coach.name
+                  .split(' ')
+                  .map((w) => w[0])
+                  .join('')}
+              </div>
+              <h3>
+                {coach.name} <span className="pill">{coach.title}</span>
+              </h3>
+              <p>
+                {coach.elo} · {coach.specialty}
+              </p>
+              <div className="meta">
+                <span>{coach.note}</span>
+                <Link to={`/coaches/${coach.id}`}>View profile →</Link>
+              </div>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      <section className="wrap section">
+        <div className="card callout">
+          <div className="eyebrow">YOUR NEXT MOVE</div>
+          <h2>Make time for better chess.</h2>
+          <p>
+            Create your account today, sync your games, and start studying with MoveTrainer spaced repetition and Stockfish 18 NNUE.
           </p>
-          <div className="pt-2 flex items-center justify-center gap-3">
-            <Link
-              to="/signup"
-              className="px-7 py-3 rounded-2xl bg-slate-900 text-white font-extrabold text-sm shadow-md hover:bg-slate-950 transition-all"
-            >
-              Sign Up Free
+          <div className="flex flex-wrap gap-3">
+            <Link to={user ? '/dashboard' : '/signup'} className="btn primary">
+              {user ? 'Go to dashboard' : 'Start learning'}
             </Link>
-            <Link
-              to="/marketplace"
-              className="px-6 py-3 rounded-2xl bg-emerald-800/60 hover:bg-emerald-800 text-white font-bold text-sm border border-emerald-400/40 transition-all"
-            >
-              Explore Catalog
+            <Link to="/marketplace" className="btn">
+              Explore catalog
             </Link>
           </div>
         </div>

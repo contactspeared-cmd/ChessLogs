@@ -40,7 +40,7 @@ function annotationAtPly(annotations, plyIndex0) {
   return (annotations || []).find((a) => Number(a.ply) === ply) || null;
 }
 
-function autoMoveLabel(move, plyIndex0) {
+function autoMoveLabel(move) {
   if (!move) return '';
   const color = move.color === 'w' ? 'White' : 'Black';
   return `${color} plays ${move.san}`;
@@ -567,7 +567,7 @@ export default function CoursePlayer() {
       const move = history[plyCursor - 1];
       const anno = annotationAtPly(annotations, plyCursor - 1);
       return {
-        text: anno?.comment || autoMoveLabel(move, plyCursor - 1),
+        text: anno?.comment || autoMoveLabel(move),
         isKey: Boolean(anno),
         move,
       };
@@ -584,7 +584,7 @@ export default function CoursePlayer() {
       };
     }
     return {
-      text: anno?.comment || autoMoveLabel(move, plyCursor),
+      text: anno?.comment || autoMoveLabel(move),
       isKey: Boolean(anno),
       move,
     };
@@ -613,7 +613,7 @@ export default function CoursePlayer() {
 
   if (loading) {
     return (
-      <div className="py-32 text-center text-slate-400 text-sm font-medium">
+      <div className="py-32 text-center text-sm font-medium" style={{ color: 'var(--secondary)' }}>
         Loading interactive training chapter...
       </div>
     );
@@ -621,12 +621,9 @@ export default function CoursePlayer() {
 
   if (!course) {
     return (
-      <div className="max-w-4xl mx-auto py-16 text-center space-y-4">
-        <h2 className="text-xl font-bold text-white">Course not found</h2>
-        <button
-          onClick={() => navigate('/courses')}
-          className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold shadow-sm"
-        >
+      <div className="card empty max-w-md mx-auto my-12">
+        <h2>Course not found</h2>
+        <button type="button" onClick={() => navigate('/courses')} className="btn primary text-xs">
           Return to Courses
         </button>
       </div>
@@ -636,11 +633,12 @@ export default function CoursePlayer() {
   const isWalkthrough = course.type === 'walkthrough';
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-5">
+    <div className="space-y-5">
       <div className="flex items-center justify-between gap-3 flex-wrap">
         <button
+          type="button"
           onClick={() => navigate('/courses')}
-          className="inline-flex items-center gap-2 text-xs font-semibold text-slate-400 hover:text-white transition-colors"
+          className="btn ghost text-xs"
         >
           <ArrowLeft className="w-4 h-4" />
           <span>Back to All Courses</span>
@@ -649,61 +647,57 @@ export default function CoursePlayer() {
         <div className="flex items-center gap-2">
           {isWalkthrough && (
             <button
+              type="button"
               onClick={() => navigate(`/courses/${courseId}/train`)}
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-cyan-400 bg-cyan-500/10 hover:bg-cyan-100 px-3 py-1.5 rounded-full border border-cyan-500/20 transition-colors"
+              className="btn text-xs"
             >
-              <Brain className="w-3.5 h-3.5" />
+              <Brain className="w-3.5 h-3.5" style={{ color: 'var(--primary)' }} />
               <span>SRS Deck</span>
             </button>
           )}
-          <span className="text-xs font-mono font-medium text-emerald-400 bg-emerald-500/10 px-3 py-1 rounded-full border border-emerald-500/20">
+          <span className="pill font-mono">
             Chapter {activeChapterIndex + 1} of {course.chapters?.length || 1}
           </span>
         </div>
       </div>
 
-      <div className="bg-slate-900 border border-slate-800 rounded-2xl px-5 py-4 shadow-sm space-y-3">
+      <div className="card card-body space-y-3">
         <div className="flex items-center justify-between gap-3 flex-wrap">
           <div>
+            <div className="eyebrow text-xs mb-1">COURSE PLAYER</div>
             <div className="flex items-center gap-2 flex-wrap">
-              <h1 className="text-base font-bold text-white">{course.title}</h1>
+              <h1 className="!text-xl sm:!text-2xl">{course.title}</h1>
               {course.coach_name && (
-                <span className="text-[11px] font-semibold text-amber-400 bg-amber-500/10 border border-amber-500/20 px-2 py-0.5 rounded-full flex items-center gap-1">
-                  <GraduationCap className="w-3 h-3 text-amber-600" />
-                  <span>Curriculum by Coach {course.coach_name}</span>
+                <span className="pill inline-flex items-center gap-1">
+                  <GraduationCap className="w-3 h-3" style={{ color: 'var(--primary)' }} />
+                  <span>Coach {course.coach_name}</span>
                 </span>
               )}
             </div>
-            <p className="text-[11px] text-slate-400 mt-0.5">
+            <p className="text-xs mt-1">
               {overallDoneCount}/{totalChapters} trained · {readCount} read · {progressPercent}%
             </p>
           </div>
 
           {isWalkthrough && (
-            <div className="inline-flex p-1 rounded-xl bg-slate-800 border border-slate-800">
+            <div className="tabs" role="group" aria-label="Study mode">
               <button
                 type="button"
+                aria-pressed={studyMode === 'trainer'}
                 onClick={() => handleModeChange('trainer')}
-                className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all ${
-                  studyMode === 'trainer'
-                    ? 'bg-emerald-600 text-white shadow-sm'
-                    : 'text-slate-400 hover:text-white'
-                }`}
+                className="inline-flex items-center gap-1.5 text-xs"
               >
                 <Brain className="w-3.5 h-3.5" />
-                Trainer
+                <span>Trainer</span>
               </button>
               <button
                 type="button"
+                aria-pressed={studyMode === 'read'}
                 onClick={() => handleModeChange('read')}
-                className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all ${
-                  studyMode === 'read'
-                    ? 'bg-sky-600 text-white shadow-sm'
-                    : 'text-slate-400 hover:text-white'
-                }`}
+                className="inline-flex items-center gap-1.5 text-xs"
               >
                 <Eye className="w-3.5 h-3.5" />
-                Read
+                <span>Read</span>
               </button>
             </div>
           )}
@@ -716,18 +710,22 @@ export default function CoursePlayer() {
             const isCurrent = idx === activeChapterIndex;
             return (
               <button
+                type="button"
                 key={ch.id || idx}
                 title={ch.title}
+                aria-label={`Go to chapter ${idx + 1}: ${ch.title}`}
                 onClick={() => setActiveChapterIndex(idx)}
-                className={`h-2.5 flex-1 rounded-full transition-all duration-300 ${
-                  trained
-                    ? 'bg-emerald-500/100'
+                className="h-2.5 flex-1 rounded-full transition-all duration-300"
+                style={{
+                  background: trained
+                    ? 'var(--primary)'
                     : read
-                      ? 'bg-sky-500/100'
+                      ? 'color-mix(in srgb, var(--primary) 45%, var(--surface))'
                       : isCurrent
-                        ? 'bg-emerald-200 ring-2 ring-emerald-500'
-                        : 'bg-slate-200 hover:bg-slate-300'
-                }`}
+                        ? 'var(--subtle)'
+                        : 'var(--border)',
+                  outline: isCurrent ? '2px solid var(--primary)' : 'none',
+                }}
               />
             );
           })}
@@ -736,55 +734,50 @@ export default function CoursePlayer() {
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         <aside className="lg:col-span-3 space-y-3 order-2 lg:order-1">
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-sm space-y-3">
+          <div className="card card-body space-y-3">
             <div className="flex items-center justify-between">
-              <h3 className="text-xs font-bold text-white uppercase tracking-wider flex items-center gap-2">
-                <BookOpen className="w-3.5 h-3.5 text-emerald-600" />
-                Chapters
+              <h3 className="text-xs font-semibold uppercase tracking-wider flex items-center gap-2" style={{ color: 'var(--secondary)' }}>
+                <BookOpen className="w-3.5 h-3.5" style={{ color: 'var(--primary)' }} />
+                <span>Chapters</span>
               </h3>
-              <span className="text-[10px] font-mono text-slate-400 font-medium">
+              <span className="text-[11px] font-mono" style={{ color: 'var(--secondary)' }}>
                 T {trainedCount} · R {readCount}
               </span>
             </div>
 
-            <div className="space-y-1.5 max-h-[70vh] overflow-y-auto pr-0.5">
+            <div className="stack max-h-[70vh] overflow-y-auto pr-0.5">
               {(course.chapters || []).map((ch, idx) => {
                 const isCurrent = idx === activeChapterIndex;
                 const trained = trainedChapterIds.has(ch.id) || completedChapterIds.has(ch.id);
                 const read = readChapterIds.has(ch.id);
                 return (
                   <button
+                    type="button"
                     key={ch.id || idx}
                     onClick={() => setActiveChapterIndex(idx)}
-                    className={`w-full p-2.5 rounded-xl text-left transition-all ${
-                      isCurrent
-                        ? 'bg-emerald-500/10 text-emerald-900 border border-emerald-500/30 font-semibold shadow-sm'
-                        : 'bg-slate-950 hover:bg-slate-800 text-slate-300 border border-slate-800'
-                    }`}
+                    className={`row !items-start ${isCurrent ? 'active' : ''}`}
                   >
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="min-w-0 space-y-0.5">
-                        <span className="text-[10px] font-mono text-slate-400 uppercase block font-medium">
-                          Ch. {idx + 1}
+                    <div className="min-w-0 space-y-0.5">
+                      <span className="text-[10px] font-mono uppercase block" style={{ color: 'var(--secondary)' }}>
+                        Ch. {idx + 1}
+                      </span>
+                      <span className="text-xs font-medium line-clamp-2 leading-snug">
+                        {ch.title}
+                      </span>
+                    </div>
+                    <div className="flex flex-col items-end gap-1 shrink-0 pt-0.5">
+                      {trained ? (
+                        <span className="inline-flex items-center gap-0.5 text-[10px] font-bold uppercase" style={{ color: 'var(--primary)' }}>
+                          <CircleCheck className="w-3 h-3" /> T
                         </span>
-                        <span className="text-xs font-medium line-clamp-2 leading-snug">
-                          {ch.title}
+                      ) : (
+                        <Circle className="w-3 h-3" style={{ color: 'var(--secondary)' }} />
+                      )}
+                      {read && (
+                        <span className="inline-flex items-center gap-0.5 text-[10px] font-bold uppercase" style={{ color: 'var(--secondary)' }}>
+                          <Eye className="w-3 h-3" /> R
                         </span>
-                      </div>
-                      <div className="flex flex-col items-end gap-1 shrink-0 pt-0.5">
-                        {trained ? (
-                          <span className="inline-flex items-center gap-0.5 text-[9px] font-bold uppercase tracking-wide text-emerald-600">
-                            <CircleCheck className="w-3 h-3" /> T
-                          </span>
-                        ) : (
-                          <Circle className="w-3 h-3 text-slate-300" />
-                        )}
-                        {read && (
-                          <span className="inline-flex items-center gap-0.5 text-[9px] font-bold uppercase tracking-wide text-sky-600">
-                            <Eye className="w-3 h-3" /> R
-                          </span>
-                        )}
-                      </div>
+                      )}
                     </div>
                   </button>
                 );
@@ -794,33 +787,35 @@ export default function CoursePlayer() {
         </aside>
 
         <div className="lg:col-span-5 space-y-4 order-1 lg:order-2 min-w-0">
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-sm space-y-3 overflow-hidden">
+          <div className="card card-body space-y-4 overflow-hidden">
             <div>
-              <h2 className="text-lg font-extrabold text-white leading-snug">
+              <h2 className="text-lg leading-snug">
                 {activeChapter?.title || course.title}
               </h2>
               {isWalkthrough && (
-                <p className="text-[11px] text-slate-400 mt-1">
+                <p className="text-xs mt-1">
                   {studyMode === 'trainer'
                     ? 'Watch trained-side moves, confirm, then play them yourself. Opposite-side moves auto-play.'
                     : 'Flip through the line at your own pace — no quizzes.'}
                 </p>
               )}
               {isWalkthrough && studyMode === 'trainer' && (
-                <label className="mt-2 inline-flex items-center gap-2 text-[11px] text-slate-400 cursor-pointer select-none">
+                <label className="mt-2 inline-flex items-center gap-2 text-xs cursor-pointer select-none" style={{ color: 'var(--secondary)' }}>
                   <input
                     type="checkbox"
                     checked={autoAdvance}
                     onChange={(e) => setAutoAdvance(e.target.checked)}
-                    className="rounded border-slate-700 bg-slate-900 text-emerald-600 focus:ring-emerald-500/40"
                   />
-                  Auto-advance (skip “Got it” confirmation)
+                  Auto-advance (skip &ldquo;Got it&rdquo; confirmation)
                 </label>
               )}
             </div>
 
             {!isWalkthrough ? (
-              <div className="aspect-video bg-black rounded-xl overflow-hidden border border-slate-800 relative flex items-center justify-center">
+              <div
+                className="aspect-video bg-black rounded-xl overflow-hidden relative flex items-center justify-center"
+                style={{ border: '1px solid var(--border)' }}
+              >
                 {activeChapter?.video_url ? (
                   isYouTubeUrl(activeChapter.video_url) ? (
                     <iframe
@@ -837,7 +832,7 @@ export default function CoursePlayer() {
                     </video>
                   )
                 ) : (
-                  <div className="text-center text-slate-400 text-xs">
+                  <div className="text-center text-xs" style={{ color: 'var(--secondary)' }}>
                     <Video className="w-12 h-12 mx-auto mb-2 opacity-50" />
                     <p>No video URL attached to this chapter.</p>
                   </div>
@@ -856,17 +851,19 @@ export default function CoursePlayer() {
 
                 <div className="mt-3 flex items-center justify-center gap-2 flex-wrap">
                   <button
+                    type="button"
                     onClick={() => setBoardOrientation((prev) => (prev === 'white' ? 'black' : 'white'))}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold transition-colors border border-slate-800"
+                    className="btn text-xs"
                     title="Flip Board Perspective"
                   >
                     <RotateCcw className="w-3.5 h-3.5" />
-                    Flip
+                    <span>Flip</span>
                   </button>
 
                   <button
+                    type="button"
                     onClick={handleResetChapter}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold transition-colors border border-slate-800"
+                    className="btn text-xs"
                   >
                     Reset
                   </button>
@@ -874,22 +871,24 @@ export default function CoursePlayer() {
                   {studyMode === 'read' && (
                     <>
                       <button
+                        type="button"
                         onClick={handleReadPrev}
                         disabled={plyCursor <= 0}
-                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-slate-300 text-xs font-semibold border border-slate-800"
+                        className="btn text-xs"
                       >
                         <ChevronLeft className="w-3.5 h-3.5" />
-                        Prev
+                        <span>Prev</span>
                       </button>
-                      <span className="text-[11px] font-mono text-slate-400 px-2 font-medium">
+                      <span className="text-xs font-mono px-2" style={{ color: 'var(--secondary)' }}>
                         {readProgressLabel}
                       </span>
                       <button
+                        type="button"
                         onClick={handleReadNext}
                         disabled={plyCursor >= history.length}
-                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 disabled:opacity-40 text-white text-xs font-semibold shadow-sm"
+                        className="btn primary text-xs"
                       >
-                        Next
+                        <span>Next</span>
                         <ChevronRight className="w-3.5 h-3.5" />
                       </button>
                     </>
@@ -900,11 +899,12 @@ export default function CoursePlayer() {
 
             {!isWalkthrough && !chapterComplete && (
               <button
+                type="button"
                 onClick={handleMarkVideoComplete}
-                className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-emerald-500/10 hover:bg-emerald-600 text-emerald-300 hover:text-white text-xs font-bold border border-emerald-500/30 transition-all shadow-sm"
+                className="btn primary w-full text-xs"
               >
                 <CheckCircle2 className="w-4 h-4" />
-                Mark Chapter as Watched &amp; Continue
+                <span>Mark Chapter as Watched &amp; Continue</span>
                 <ChevronRight className="w-4 h-4" />
               </button>
             )}
@@ -914,44 +914,49 @@ export default function CoursePlayer() {
               trainerPhase === 'awaiting_confirm' &&
               !chapterComplete && (
                 <button
+                  type="button"
                   onClick={handleGotIt}
-                  className="w-full inline-flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition-all"
+                  className="btn primary w-full text-xs"
                 >
-                  Got it — let me try
+                  <span>Got it — let me try</span>
                   <ChevronRight className="w-4 h-4" />
                 </button>
               )}
 
             {feedback && isWalkthrough && studyMode === 'trainer' && (
               <div
-                className={`p-3.5 rounded-xl text-xs flex items-start gap-2.5 ${
-                  feedback.type === 'success'
-                    ? 'bg-emerald-500/10 text-emerald-900 border border-emerald-500/20 font-medium'
-                    : feedback.type === 'error'
-                      ? 'bg-rose-500/10 text-rose-900 border border-rose-500/20 font-medium'
-                      : 'bg-slate-800 text-slate-300 border border-slate-800'
-                }`}
+                role="status"
+                className="notice !mb-0 text-xs flex items-start gap-2.5"
+                style={
+                  feedback.type === 'error'
+                    ? {
+                        background: 'rgba(185, 28, 28, 0.1)',
+                        border: '1px solid rgba(185, 28, 28, 0.25)',
+                        color: 'color-mix(in srgb, #dc2626 80%, var(--text))',
+                      }
+                    : { color: 'var(--text)' }
+                }
               >
                 {feedback.type === 'success' ? (
-                  <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5" />
+                  <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" style={{ color: 'var(--primary)' }} />
                 ) : feedback.type === 'error' ? (
-                  <HelpCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+                  <HelpCircle className="w-4 h-4 shrink-0 mt-0.5" />
                 ) : (
-                  <Brain className="w-4 h-4 text-slate-400 shrink-0 mt-0.5" />
+                  <Brain className="w-4 h-4 shrink-0 mt-0.5" style={{ color: 'var(--primary)' }} />
                 )}
-                <p className="leading-relaxed">{feedback.message}</p>
+                <p className="leading-relaxed" style={{ color: 'inherit' }}>{feedback.message}</p>
               </div>
             )}
 
             {chapterComplete && (
-              <div className="p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex flex-col sm:flex-row items-center justify-between gap-3 shadow-sm">
+              <div className="notice !mb-0 flex flex-col sm:flex-row items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
-                  <div className="p-2.5 rounded-xl bg-emerald-100 text-emerald-400">
+                  <div className="tile">
                     <Award className="w-5 h-5" />
                   </div>
                   <div>
-                    <h4 className="text-sm font-bold text-emerald-950">Chapter Complete</h4>
-                    <p className="text-[11px] text-emerald-400 font-medium">
+                    <h4 className="text-sm font-bold" style={{ color: 'var(--text)' }}>Chapter Complete</h4>
+                    <p className="text-xs">
                       {!isWalkthrough
                         ? 'Marked as watched.'
                         : studyMode === 'trainer'
@@ -962,27 +967,30 @@ export default function CoursePlayer() {
                 </div>
                 {!isLastChapter ? (
                   <button
+                    type="button"
                     onClick={handleNextChapter}
-                    className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm"
+                    className="btn primary text-xs shrink-0"
                   >
-                    Next Chapter
+                    <span>Next Chapter</span>
                     <ChevronRight className="w-4 h-4" />
                   </button>
                 ) : (
                   <div className="flex items-center gap-2 flex-wrap">
                     <button
+                      type="button"
                       onClick={() => {
                         setActiveChapterIndex(0);
                         setShowCompletionModal(false);
                       }}
-                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-all shadow-sm"
+                      className="btn primary text-xs"
                     >
                       <RotateCcw className="w-3.5 h-3.5" />
-                      Review Course
+                      <span>Review Course</span>
                     </button>
                     <button
+                      type="button"
                       onClick={() => navigate('/courses')}
-                      className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-950 text-slate-300 text-xs font-semibold border border-slate-700 transition-all shadow-sm"
+                      className="btn text-xs"
                     >
                       Back to Courses
                     </button>
@@ -994,12 +1002,12 @@ export default function CoursePlayer() {
         </div>
 
         <aside className="lg:col-span-4 space-y-3 order-3">
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-sm space-y-4 min-h-[280px]">
+          <div className="card card-body space-y-4 min-h-[280px]">
             <div className="space-y-2">
-              <h3 className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+              <h3 className="text-xs font-semibold uppercase tracking-wider" style={{ color: 'var(--secondary)' }}>
                 Chapter overview
               </h3>
-              <p className="text-sm text-slate-300 leading-relaxed whitespace-pre-line">
+              <p className="text-sm leading-relaxed whitespace-pre-line" style={{ color: 'var(--text)' }}>
                 {activeChapter?.description?.trim() ||
                   'No chapter description yet. Coaches can add one in the course builder.'}
               </p>
@@ -1007,33 +1015,39 @@ export default function CoursePlayer() {
 
             {isWalkthrough && (
               <>
-                <div className="border-t border-slate-800 pt-4 space-y-2">
+                <div className="pt-4 space-y-2" style={{ borderTop: '1px solid var(--border)' }}>
                   <div className="flex items-center justify-between gap-2">
-                    <h3 className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                    <h3 className="text-xs font-semibold uppercase tracking-wider" style={{ color: 'var(--secondary)' }}>
                       {studyMode === 'trainer' ? 'This move' : 'Position note'}
                     </h3>
                     {moveDescription?.isKey && (
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-500/10 text-amber-400 border border-amber-500/20 text-[10px] font-bold uppercase tracking-wide">
-                        <Sparkles className="w-3 h-3 text-amber-600" />
-                        Key Moment
+                      <span
+                        className="pill inline-flex items-center gap-1 text-[11px]"
+                        style={{ background: 'rgba(217, 119, 6, 0.14)', color: 'color-mix(in srgb, #d97706 80%, var(--text))' }}
+                      >
+                        <Sparkles className="w-3 h-3" />
+                        <span>Key Moment</span>
                       </span>
                     )}
                   </div>
                   <p
-                    className={`text-sm leading-relaxed ${
-                      moveDescription?.isKey ? 'text-amber-300 font-medium' : 'text-slate-300'
-                    }`}
+                    className="text-sm leading-relaxed"
+                    style={{
+                      color: moveDescription?.isKey
+                        ? 'color-mix(in srgb, #d97706 80%, var(--text))'
+                        : 'var(--text)',
+                      fontWeight: moveDescription?.isKey ? 600 : 400,
+                    }}
                   >
                     {moveDescription?.text || 'Follow the line on the board.'}
                   </p>
                   {studyMode === 'read' && (
-                    <p className="text-[11px] font-mono text-slate-400 pt-1 font-medium">
-                      {readProgressLabel}
-                      <span className="text-slate-400"> · arrow keys supported</span>
+                    <p className="text-xs font-mono pt-1">
+                      {readProgressLabel} · arrow keys supported
                     </p>
                   )}
                   {studyMode === 'trainer' && history.length > 0 && (
-                    <p className="text-[11px] font-mono text-slate-400 pt-1 font-medium">
+                    <p className="text-xs font-mono pt-1">
                       Ply {Math.min(plyCursor + 1, history.length)} of {history.length}
                       {trainerPhase === 'recall' ? ' · your move' : ''}
                       {trainerPhase === 'awaiting_confirm' ? ' · confirm to continue' : ''}
@@ -1045,9 +1059,15 @@ export default function CoursePlayer() {
                   trainerPhase === 'awaiting_confirm' &&
                   isKeyMoment &&
                   currentAnnotation?.keyMove && (
-                    <div className="rounded-xl bg-amber-500/10 border border-amber-500/20 px-3 py-2 text-[11px] text-amber-300 font-medium">
-                      Key move:{' '}
-                      <span className="font-mono font-bold">{currentAnnotation.keyMove}</span>
+                    <div
+                      className="rounded-xl px-3 py-2 text-xs font-medium"
+                      style={{
+                        background: 'rgba(217, 119, 6, 0.12)',
+                        border: '1px solid rgba(217, 119, 6, 0.25)',
+                        color: 'color-mix(in srgb, #d97706 80%, var(--text))',
+                      }}
+                    >
+                      Key move: <span className="font-mono font-bold">{currentAnnotation.keyMove}</span>
                     </div>
                   )}
               </>
@@ -1057,32 +1077,38 @@ export default function CoursePlayer() {
       </div>
 
       {showCompletionModal && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-md p-6 shadow-2xl text-center space-y-4">
-            <div className="w-12 h-12 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 mx-auto flex items-center justify-center">
+        <div className="overlay" onClick={() => setShowCompletionModal(false)}>
+          <section
+            className="dialog card card-body text-center space-y-4"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Course Completed"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="tile mx-auto !w-12 !h-12">
               <Award className="w-6 h-6" />
             </div>
             <div>
-              <h3 className="text-lg font-bold text-white flex items-center justify-center gap-1.5">
+              <h2 className="text-lg flex items-center justify-center gap-1.5">
                 <span>Course Completed!</span>
-                <Sparkles className="w-5 h-5 text-emerald-600" />
-              </h3>
-              <p className="text-xs text-slate-400 mt-1.5 leading-relaxed">
-                You&apos;ve completed all chapters of <strong className="text-white">{course.title}</strong>. Would you like to review the course again or return to your courses?
+                <Sparkles className="w-5 h-5" style={{ color: 'var(--primary)' }} />
+              </h2>
+              <p className="text-xs mt-1.5 leading-relaxed">
+                You&apos;ve completed all chapters of <strong style={{ color: 'var(--text)' }}>{course.title}</strong>. Would you like to review the course again or return to your courses?
               </p>
             </div>
 
-            <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-3">
+            <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-2.5">
               <button
                 type="button"
                 onClick={() => {
                   setActiveChapterIndex(0);
                   setShowCompletionModal(false);
                 }}
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-sm transition-all"
+                className="btn primary w-full sm:w-auto text-xs"
               >
                 <RotateCcw className="w-4 h-4" />
-                Review Course (From Ch. 1)
+                <span>Review Course (From Ch. 1)</span>
               </button>
               <button
                 type="button"
@@ -1090,12 +1116,12 @@ export default function CoursePlayer() {
                   setShowCompletionModal(false);
                   navigate('/courses');
                 }}
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold border border-slate-800 transition-all"
+                className="btn w-full sm:w-auto text-xs"
               >
                 Back to Courses
               </button>
             </div>
-          </div>
+          </section>
         </div>
       )}
     </div>

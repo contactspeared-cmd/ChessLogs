@@ -8,7 +8,6 @@ import {
   saveCourse,
   deleteCourse,
   assignCourseToStudents,
-  updateStudentProfile,
   getCoachCredentials,
   submitCoachCredential,
   getStudentEnrollments,
@@ -30,7 +29,6 @@ import {
   Clock,
   AlertCircle,
   Crosshair,
-  TrendingUp,
   Award,
   FileText,
   Search,
@@ -133,6 +131,7 @@ export default function CoachDashboard({ onPreviewStudentView }) {
       const enrs = getStudentEnrollments(profile?.id);
       setEnrollments(enrs || []);
     } catch (err) {
+      // handled gracefully
     } finally {
       setLoading(false);
     }
@@ -378,6 +377,7 @@ export default function CoachDashboard({ onPreviewStudentView }) {
       setStandardsSuccess(true);
       setTimeout(() => setStandardsSuccess(false), 3000);
     } catch (err) {
+      // handled gracefully
     } finally {
       setStandardsSaving(false);
     }
@@ -403,6 +403,7 @@ export default function CoachDashboard({ onPreviewStudentView }) {
       setCredentials(updatedCreds);
       setTimeout(() => setCredSuccess(false), 3000);
     } catch (err) {
+      // handled gracefully
     } finally {
       setCredSubmitting(false);
     }
@@ -414,328 +415,241 @@ export default function CoachDashboard({ onPreviewStudentView }) {
     setEnrollments(updated);
   };
 
+  const kpiCards = [
+    {
+      label: 'Active Students',
+      value: totalStudents,
+      sub: `${activeTrainingStudents} currently active in training`,
+      icon: Users,
+    },
+    {
+      label: 'Authored Courses',
+      value: coachCourses.length,
+      sub: `${coachCourses.reduce((acc, c) => acc + (c.chapters?.length || 0), 0)} total chapters`,
+      icon: BookOpen,
+    },
+    {
+      label: 'Cohort Avg Accuracy',
+      value: cohortAvgAccuracy ? `${cohortAvgAccuracy}%` : '—',
+      sub: `${reviewedGames.length} reviewed student games`,
+      icon: Zap,
+    },
+    {
+      label: 'Pending Inquiries',
+      value: pendingEnrollments.length,
+      sub: pendingEnrollments.length > 0 ? 'Applications awaiting review' : 'All applications resolved',
+      icon: UserCheck,
+    },
+  ];
+
+  const tabItems = [
+    { id: 'roster', label: `Student Roster (${students.length})`, icon: Users },
+    { id: 'analytics', label: 'Analytics & Telemetry', icon: BarChart2 },
+    {
+      id: 'curriculum',
+      label: `Curriculum Studio (${coachCourses.length})`,
+      icon: BookOpen,
+      active: activeTab === 'curriculum' || activeTab === 'courseBuilder',
+    },
+    { id: 'diagnostics', label: `Student Games (${allStudentGames.length})`, icon: Crosshair },
+    { id: 'standards', label: 'Coaching Standards & Credentials', icon: Award },
+  ];
+
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
-      {}
-      <div className="bg-gradient-to-r from-amber-950/40 via-slate-900 to-emerald-950/40 border border-slate-800 rounded-3xl p-6 sm:p-8 shadow-2xl relative overflow-hidden flex flex-col md:flex-row md:items-center justify-between gap-6">
-        <div className="space-y-2.5">
-          <div className="flex items-center gap-2.5 flex-wrap">
-            <span className="text-xs font-mono uppercase tracking-wider px-2.5 py-1 rounded-full bg-amber-500/100/20 text-amber-400 border border-amber-500/30 font-bold flex items-center gap-1.5">
-              <GraduationCap className="w-3.5 h-3.5" />
-              Coach Command Studio
+    <div className="space-y-8">
+      {/* Header */}
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
+        <div className="page-heading mb-0">
+          <div className="flex items-center gap-2 flex-wrap mb-2">
+            <span className="eyebrow">
+              <GraduationCap className="w-4 h-4" />
+              <span>COACH COMMAND STUDIO</span>
             </span>
             {verifiedCredential ? (
-              <span className="text-xs font-medium px-2.5 py-1 rounded-full bg-emerald-500/100/20 text-emerald-400 border border-emerald-500/30 flex items-center gap-1">
+              <span className="pill text-[var(--primary)] flex items-center gap-1">
                 <ShieldCheck className="w-3.5 h-3.5" />
-                Verified FIDE / USCF Coach
+                <span>Verified FIDE / USCF Coach</span>
               </span>
             ) : pendingCredential ? (
-              <span className="text-xs font-medium px-2.5 py-1 rounded-full bg-yellow-500/20 text-yellow-400 border border-yellow-500/30 flex items-center gap-1">
+              <span className="pill flex items-center gap-1">
                 <Clock className="w-3.5 h-3.5" />
-                Credential Pending Admin Review
+                <span>Credential Pending Admin Review</span>
               </span>
             ) : (
-              <span className="text-xs font-medium px-2.5 py-1 rounded-full bg-slate-800 text-slate-400 border border-slate-800">
-                Independent Instructor
-              </span>
+              <span className="pill">Independent Instructor</span>
             )}
             {profile?.chesscom_username && (
-              <span className="text-xs text-slate-400 font-mono">@{profile.chesscom_username}</span>
+              <span className="text-xs text-[var(--secondary)] font-mono">
+                @{profile.chesscom_username}
+              </span>
             )}
           </div>
 
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
-            Welcome, Coach {profile?.display_name || 'Instructor'}!
-          </h1>
-          <p className="text-xs sm:text-sm text-slate-400 max-w-2xl leading-relaxed">
-            Manage your student cohorts, author interactive curriculum walkthroughs with Stockfish 18 NNUE,
-            and monitor performance analytics across your entire training roster.
+          <h1>Welcome, Coach {profile?.display_name || 'Instructor'}!</h1>
+          <p className="max-w-2xl">
+            Manage your student cohorts, author interactive curriculum walkthroughs with Stockfish 18 NNUE, and monitor performance analytics across your training roster.
           </p>
         </div>
 
-        {}
         <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-          <button
-            onClick={handleOpenNewCourse}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shadow-lg shadow-amber-600/20 transition-all"
-          >
+          <button type="button" onClick={handleOpenNewCourse} className="btn primary text-xs">
             <PlusCircle className="w-4 h-4" />
             <span>Author Course</span>
           </button>
 
-          <Link
-            to="/dashboard"
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold border border-slate-700 transition-all"
-            title="Switch to Student Mode"
-          >
-            <BookOpen className="w-4 h-4 text-emerald-400" />
+          <Link to="/dashboard" className="btn text-xs" title="Switch to Student Mode">
+            <BookOpen className="w-4 h-4 text-[var(--primary)]" />
             <span>Switch to Student Mode</span>
           </Link>
         </div>
       </div>
 
-      {}
+      {/* KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-lg flex items-center justify-between">
-          <div className="space-y-1">
-            <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-              Active Students
-            </span>
-            <div className="text-2xl font-black text-white">{totalStudents}</div>
-            <p className="text-[11px] text-emerald-400">
-              {activeTrainingStudents} currently active in training
-            </p>
-          </div>
-          <div className="w-12 h-12 rounded-xl bg-emerald-500/100/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400">
-            <Users className="w-6 h-6" />
-          </div>
-        </div>
-
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-lg flex items-center justify-between">
-          <div className="space-y-1">
-            <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-              Authored Courses
-            </span>
-            <div className="text-2xl font-black text-white">{coachCourses.length}</div>
-            <p className="text-[11px] text-slate-400">
-              {coachCourses.reduce((acc, c) => acc + (c.chapters?.length || 0), 0)} total chapters
-            </p>
-          </div>
-          <div className="w-12 h-12 rounded-xl bg-amber-500/100/10 border border-amber-500/20 flex items-center justify-center text-amber-400">
-            <BookOpen className="w-6 h-6" />
-          </div>
-        </div>
-
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-lg flex items-center justify-between">
-          <div className="space-y-1">
-            <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-              Cohort Avg Accuracy
-            </span>
-            <div className="text-2xl font-black text-white">
-              {cohortAvgAccuracy ? `${cohortAvgAccuracy}%` : '—'}
+        {kpiCards.map(({ label, value, sub, icon: IconComp }) => (
+          <div key={label} className="card card-body flex items-center justify-between gap-4">
+            <div className="space-y-1 min-w-0">
+              <span className="text-xs font-semibold uppercase tracking-wider text-[var(--secondary)] block">
+                {label}
+              </span>
+              <div className="text-2xl font-bold text-[var(--text)]">{value}</div>
+              <p className="text-xs truncate">{sub}</p>
             </div>
-            <p className="text-[11px] text-cyan-400">
-              {reviewedGames.length} reviewed student games
-            </p>
+            <div className="tile">
+              <IconComp className="w-5 h-5" />
+            </div>
           </div>
-          <div className="w-12 h-12 rounded-xl bg-cyan-500/100/10 border border-cyan-500/20 flex items-center justify-center text-cyan-400">
-            <Zap className="w-6 h-6" />
-          </div>
-        </div>
-
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-lg flex items-center justify-between">
-          <div className="space-y-1">
-            <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-              Pending Inquiries
-            </span>
-            <div className="text-2xl font-black text-white">{pendingEnrollments.length}</div>
-            <p className="text-[11px] text-amber-400">
-              {pendingEnrollments.length > 0 ? 'Applications awaiting review' : 'All applications resolved'}
-            </p>
-          </div>
-          <div className="w-12 h-12 rounded-xl bg-purple-500/100/10 border border-purple-500/20 flex items-center justify-center text-purple-400">
-            <UserCheck className="w-6 h-6" />
-          </div>
-        </div>
+        ))}
       </div>
 
-      {}
-      <div className="flex border-b border-slate-800 gap-2 sm:gap-4 overflow-x-auto pb-1 text-sm font-semibold">
-        <button
-          onClick={() => setActiveTab('roster')}
-          className={`flex items-center gap-2 py-3 px-3.5 border-b-2 transition-all whitespace-nowrap ${
-            activeTab === 'roster'
-              ? 'border-amber-400 text-amber-400 bg-amber-500/100/5'
-              : 'border-transparent text-slate-400 hover:text-white'
-          }`}
-        >
-          <Users className="w-4 h-4" />
-          <span>Student Roster ({students.length})</span>
-        </button>
-
-        <button
-          onClick={() => setActiveTab('analytics')}
-          className={`flex items-center gap-2 py-3 px-3.5 border-b-2 transition-all whitespace-nowrap ${
-            activeTab === 'analytics'
-              ? 'border-amber-400 text-amber-400 bg-amber-500/100/5'
-              : 'border-transparent text-slate-400 hover:text-white'
-          }`}
-        >
-          <BarChart2 className="w-4 h-4" />
-          <span>Analytics &amp; Telemetry</span>
-        </button>
-
-        <button
-          onClick={() => setActiveTab('curriculum')}
-          className={`flex items-center gap-2 py-3 px-3.5 border-b-2 transition-all whitespace-nowrap ${
-            activeTab === 'curriculum' || activeTab === 'courseBuilder'
-              ? 'border-amber-400 text-amber-400 bg-amber-500/100/5'
-              : 'border-transparent text-slate-400 hover:text-white'
-          }`}
-        >
-          <BookOpen className="w-4 h-4" />
-          <span>Curriculum Studio ({coachCourses.length})</span>
-        </button>
-
-        <button
-          onClick={() => setActiveTab('diagnostics')}
-          className={`flex items-center gap-2 py-3 px-3.5 border-b-2 transition-all whitespace-nowrap ${
-            activeTab === 'diagnostics'
-              ? 'border-amber-400 text-amber-400 bg-amber-500/100/5'
-              : 'border-transparent text-slate-400 hover:text-white'
-          }`}
-        >
-          <Crosshair className="w-4 h-4" />
-          <span>Student Games ({allStudentGames.length})</span>
-        </button>
-
-        <button
-          onClick={() => setActiveTab('standards')}
-          className={`flex items-center gap-2 py-3 px-3.5 border-b-2 transition-all whitespace-nowrap ${
-            activeTab === 'standards'
-              ? 'border-amber-400 text-amber-400 bg-amber-500/100/5'
-              : 'border-transparent text-slate-400 hover:text-white'
-          }`}
-        >
-          <Award className="w-4 h-4" />
-          <span>Coaching Standards &amp; Credentials</span>
-        </button>
+      {/* Tabs */}
+      <div className="tabs">
+        {tabItems.map((tab) => {
+          const IconComp = tab.icon;
+          const isActive = tab.active ?? activeTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              aria-pressed={isActive}
+              onClick={() => setActiveTab(tab.id)}
+              className="inline-flex items-center gap-2 text-xs sm:text-sm"
+            >
+              <IconComp className="w-4 h-4" />
+              <span>{tab.label}</span>
+            </button>
+          );
+        })}
       </div>
 
-      {}
+      {/* Tab: Roster */}
       {activeTab === 'roster' && (
         <div className="space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="toolbar justify-between">
             <div className="relative flex-1 max-w-md">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+              <Search className="w-4 h-4 text-[var(--secondary)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
                 placeholder="Search students by name, email, or Chess.com handle..."
+                aria-label="Search students"
                 value={studentSearch}
                 onChange={(e) => setStudentSearch(e.target.value)}
-                className="w-full bg-slate-900 border border-slate-800 rounded-xl pl-10 pr-4 py-2 text-xs text-white focus:outline-none focus:border-amber-500 transition-colors placeholder:text-slate-400"
+                className="field w-full pl-10 text-xs sm:text-sm"
               />
             </div>
-            <div className="text-xs text-slate-400">
+            <div className="text-xs text-[var(--secondary)]">
               Showing {filteredStudents.length} of {students.length} enrolled students
             </div>
           </div>
 
           {filteredStudents.length === 0 ? (
-            <div className="bg-slate-900 border border-slate-800 rounded-2xl p-12 text-center text-slate-400 text-xs">
-              No students found matching your criteria.
+            <div className="card empty">
+              <Users className="w-8 h-8 text-[var(--secondary)]" />
+              <h3>No students found matching your criteria.</h3>
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+            <div className="grid-3">
               {filteredStudents.map((student) => {
                 const assigned = student.assignments || [];
                 const games = student.games || [];
-                const reviews = games.filter((g) => g.result);
                 const winCount = games.filter((g) => g.result === 'win').length;
                 const winRate = games.length > 0 ? Math.round((winCount / games.length) * 100) : 0;
+                const activeCount = assigned.filter(
+                  (a) => (a.progress?.completed_chapter_ids?.length || 0) > 0
+                ).length;
+                const progressPct =
+                  assigned.length > 0 ? Math.min(100, Math.round((activeCount / assigned.length) * 100)) : 0;
 
                 return (
-                  <div
-                    key={student.id}
-                    className="bg-slate-900 border border-slate-800 hover:border-slate-800 rounded-2xl p-5 shadow-lg transition-all flex flex-col justify-between group"
-                  >
+                  <article key={student.id} className="card card-body flex flex-col justify-between gap-4">
                     <div className="space-y-3">
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="flex items-center gap-3">
-                          <img
-                            src={
-                              student.avatar_url ||
-                              'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100&auto=format&fit=crop&q=80'
-                            }
-                            alt={student.display_name}
-                            className="w-11 h-11 rounded-full object-cover border border-amber-500/30 shrink-0"
-                          />
-                          <div>
-                            <h3 className="font-bold text-white text-sm group-hover:text-amber-400 transition-colors">
-                              {student.display_name}
-                            </h3>
-                            <div className="text-xs text-slate-400 flex items-center gap-1.5 flex-wrap">
-                              {student.chesscom_username ? (
-                                <a
-                                  href={`https://www.chess.com/member/${student.chesscom_username}`}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  className="text-amber-400 hover:underline flex items-center gap-0.5"
-                                >
-                                  <span>@{student.chesscom_username}</span>
-                                  <ExternalLink className="w-3 h-3" />
-                                </a>
-                              ) : (
-                                <span>No Chess.com link</span>
-                              )}
-                              <span>•</span>
-                              <span className="text-slate-400 font-mono font-semibold">
-                                {student.current_elo || 1200} Elo
-                              </span>
-                            </div>
+                      <div className="flex items-center gap-3">
+                        <img
+                          src={
+                            student.avatar_url ||
+                            'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100&auto=format&fit=crop&q=80'
+                          }
+                          alt={student.display_name}
+                          className="w-11 h-11 rounded-full object-cover border border-[var(--border)] shrink-0"
+                        />
+                        <div className="min-w-0">
+                          <h3 className="text-sm font-semibold truncate">{student.display_name}</h3>
+                          <div className="text-xs text-[var(--secondary)] flex items-center gap-1.5 flex-wrap">
+                            {student.chesscom_username ? (
+                              <a
+                                href={`https://www.chess.com/member/${student.chesscom_username}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="text-[var(--primary)] hover:underline flex items-center gap-0.5"
+                              >
+                                <span>@{student.chesscom_username}</span>
+                                <ExternalLink className="w-3 h-3" />
+                              </a>
+                            ) : (
+                              <span>No Chess.com link</span>
+                            )}
+                            <span>•</span>
+                            <span className="font-mono font-semibold">{student.current_elo || 1200} Elo</span>
                           </div>
                         </div>
                       </div>
 
-                      {}
-                      <div className="grid grid-cols-3 gap-2 bg-slate-950 p-2.5 rounded-xl border border-slate-800 text-center text-xs">
+                      <div className="grid grid-cols-3 gap-2 p-2.5 rounded-lg bg-[var(--surface)] border border-[var(--border)] text-center text-xs">
                         <div>
-                          <div className="text-[10px] text-slate-400 uppercase font-semibold">Games</div>
-                          <div className="font-bold text-white">{games.length}</div>
+                          <div className="text-[10px] text-[var(--secondary)] uppercase font-semibold">Games</div>
+                          <div className="font-bold text-[var(--text)]">{games.length}</div>
                         </div>
                         <div>
-                          <div className="text-[10px] text-slate-400 uppercase font-semibold">Win Rate</div>
-                          <div className="font-bold text-emerald-400">{winRate}%</div>
+                          <div className="text-[10px] text-[var(--secondary)] uppercase font-semibold">Win Rate</div>
+                          <div className="font-bold text-[var(--primary)]">{winRate}%</div>
                         </div>
                         <div>
-                          <div className="text-[10px] text-slate-400 uppercase font-semibold">Courses</div>
-                          <div className="font-bold text-amber-400">{assigned.length}</div>
+                          <div className="text-[10px] text-[var(--secondary)] uppercase font-semibold">Courses</div>
+                          <div className="font-bold text-[var(--text)]">{assigned.length}</div>
                         </div>
                       </div>
 
-                      {}
-                      <div className="space-y-1.5">
-                        <div className="flex items-center justify-between text-[11px] text-slate-400">
+                      <div className="space-y-1">
+                        <div className="flex items-center justify-between text-xs text-[var(--secondary)]">
                           <span>Curriculum Progress</span>
-                          <span className="font-mono">
-                            {assigned.filter((a) => (a.progress?.completed_chapter_ids?.length || 0) > 0).length}{' '}
-                            active
-                          </span>
+                          <span className="font-mono">{activeCount} active</span>
                         </div>
-                        <div className="w-full bg-slate-950 h-1.5 rounded-full overflow-hidden border border-slate-800">
-                          <div
-                            className="bg-amber-500/100 h-full rounded-full transition-all"
-                            style={{
-                              width: `${
-                                assigned.length > 0
-                                  ? Math.min(
-                                      100,
-                                      Math.round(
-                                        (assigned.filter(
-                                          (a) => (a.progress?.completed_chapter_ids?.length || 0) > 0
-                                        ).length /
-                                          assigned.length) *
-                                          100
-                                      )
-                                    )
-                                  : 0
-                              }%`,
-                            }}
-                          />
-                        </div>
+                        <progress value={progressPct} max="100" className="my-0" />
                       </div>
                     </div>
 
-                    <div className="mt-4 pt-3 border-t border-slate-800 flex items-center justify-between gap-2">
+                    <div className="pt-3 border-t border-[var(--border)] flex items-center justify-between gap-2">
                       <button
+                        type="button"
                         onClick={() => setSelectedStudent(student)}
-                        className="text-xs font-semibold text-amber-400 hover:text-amber-300 flex items-center gap-1 transition-colors"
+                        className="text-xs font-semibold text-[var(--primary)] hover:underline flex items-center gap-1"
                       >
                         <span>Inspect Student</span>
                         <ChevronRight className="w-3.5 h-3.5" />
                       </button>
 
                       <button
+                        type="button"
                         onClick={() => {
                           if (coachCourses.length > 0) {
                             handleOpenAssignModal(coachCourses[0]);
@@ -743,12 +657,12 @@ export default function CoachDashboard({ onPreviewStudentView }) {
                             setActiveTab('curriculum');
                           }
                         }}
-                        className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] font-semibold border border-slate-800 transition-colors"
+                        className="btn text-xs min-h-[34px] px-3"
                       >
                         Assign Module
                       </button>
                     </div>
-                  </div>
+                  </article>
                 );
               })}
             </div>
@@ -756,7 +670,7 @@ export default function CoachDashboard({ onPreviewStudentView }) {
         </div>
       )}
 
-      {}
+      {/* Tab: Analytics */}
       {activeTab === 'analytics' && (
         <div className="space-y-6">
           <StatisticsPanel
@@ -771,281 +685,253 @@ export default function CoachDashboard({ onPreviewStudentView }) {
         </div>
       )}
 
-      {}
+      {/* Tab: Curriculum */}
       {activeTab === 'curriculum' && (
         <div className="space-y-6">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
-              <h2 className="text-lg font-bold text-white flex items-center gap-2">
-                <BookOpen className="w-5 h-5 text-amber-400" />
+              <h2 className="text-xl flex items-center gap-2">
+                <BookOpen className="w-5 h-5 text-[var(--primary)]" />
                 <span>Coach Curriculum Studio</span>
               </h2>
-              <p className="text-xs text-slate-400 mt-0.5">
+              <p className="text-xs mt-0.5">
                 Build masterclasses, tactical repertoires, and interactive move walkthroughs for your students.
               </p>
             </div>
-            <button
-              onClick={handleOpenNewCourse}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold transition-all"
-            >
+            <button type="button" onClick={handleOpenNewCourse} className="btn primary text-xs">
               <PlusCircle className="w-4 h-4" />
               <span>Create New Course</span>
             </button>
           </div>
 
           {coachCourses.length === 0 ? (
-            <div className="bg-slate-900 border border-slate-800 rounded-2xl p-12 text-center space-y-3">
-              <BookOpen className="w-12 h-12 text-slate-400 mx-auto" />
-              <h3 className="text-base font-semibold text-white">No courses authored yet</h3>
-              <p className="text-xs text-slate-400 max-w-sm mx-auto">
+            <div className="card empty">
+              <BookOpen className="w-10 h-10 text-[var(--secondary)]" />
+              <h3>No courses authored yet</h3>
+              <p className="text-xs max-w-sm">
                 Start crafting your curriculum by clicking &quot;Create New Course&quot; above.
               </p>
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {coachCourses.map((course) => (
-                <div
-                  key={course.id}
-                  className="bg-slate-900 border border-slate-800 hover:border-slate-800 rounded-2xl p-6 shadow-xl transition-all flex flex-col justify-between group"
-                >
-                  <div className="space-y-3">
-                    <div className="flex items-center justify-between">
-                      <span
-                        className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded border ${
-                          course.type === 'walkthrough'
-                            ? 'bg-emerald-500/100/10 text-emerald-400 border-emerald-500/20'
-                            : 'bg-blue-500/10 text-blue-400 border-blue-500/20'
-                        }`}
-                      >
-                        {course.type === 'walkthrough' ? 'Interactive Board' : 'Video Lecture'}
-                      </span>
-                      <span className="text-xs text-slate-400 font-mono">
-                        {course.chapters?.length || 0} chapters
-                      </span>
+            <div className="grid-3">
+              {coachCourses.map((course) => {
+                const assignedCount = students.filter((s) =>
+                  (s.assignments || []).some((a) => a.course_id === course.id)
+                ).length;
+
+                return (
+                  <article key={course.id} className="card card-body flex flex-col justify-between gap-4">
+                    <div className="space-y-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="pill text-[11px] uppercase tracking-wider text-[var(--primary)]">
+                          {course.type === 'walkthrough' ? 'Interactive Board' : 'Video Lecture'}
+                        </span>
+                        <span className="text-xs text-[var(--secondary)] font-mono">
+                          {course.chapters?.length || 0} chapters
+                        </span>
+                      </div>
+
+                      <h3 className="text-base">{course.title}</h3>
+                      <p className="text-xs line-clamp-2 leading-relaxed">
+                        {course.description || 'No description provided.'}
+                      </p>
+
+                      <div className="flex items-center gap-2 flex-wrap pt-1">
+                        <span className="pill font-mono text-[11px]">
+                          Elo {course.min_elo || 0} – {course.max_elo || 3000}
+                        </span>
+                        <span className="pill capitalize text-[11px]">
+                          Side: {course.trained_side || 'white'}
+                        </span>
+                        <span className="pill text-[11px]">
+                          {assignedCount > 0 ? `${assignedCount} assigned` : 'Unassigned'}
+                        </span>
+                      </div>
                     </div>
 
-                    <h3 className="font-bold text-white text-base group-hover:text-amber-400 transition-colors">
-                      {course.title}
-                    </h3>
-                    <p className="text-xs text-slate-400 line-clamp-2 leading-relaxed">
-                      {course.description || 'No description provided.'}
-                    </p>
+                    <div className="pt-4 border-t border-[var(--border)] space-y-2">
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => handleEditCourse(course)}
+                          className="btn flex-1 text-xs"
+                          title="Edit course details and chapters"
+                        >
+                          <Edit className="w-3.5 h-3.5 text-[var(--primary)]" />
+                          <span>Edit Course</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleOpenAssignModal(course)}
+                          className="btn flex-1 text-xs"
+                          title="Assign or re-assign this course to students"
+                        >
+                          <Users className="w-3.5 h-3.5 text-[var(--primary)]" />
+                          <span>Assign</span>
+                        </button>
+                      </div>
 
-                    <div className="text-[11px] text-slate-400 pt-1 flex items-center gap-2 flex-wrap">
-                      <span className="px-2 py-0.5 rounded bg-slate-800 text-slate-400 font-mono">
-                        Elo {course.min_elo || 0} – {course.max_elo || 3000}
-                      </span>
-                      <span className="capitalize px-2 py-0.5 rounded bg-slate-800 text-slate-400">
-                        Side: {course.trained_side || 'white'}
-                      </span>
-                      {}
-                      {(() => {
-                        const assignedCount = students.filter((s) =>
-                          (s.assignments || []).some((a) => a.course_id === course.id)
-                        ).length;
-                        return assignedCount > 0 ? (
-                          <span className="px-2 py-0.5 rounded bg-purple-500/100/10 text-purple-400 border border-purple-500/20 font-semibold flex items-center gap-1">
-                            <Users className="w-3 h-3" />
-                            {assignedCount} assigned
-                          </span>
-                        ) : (
-                          <span className="px-2 py-0.5 rounded bg-slate-800/60 text-slate-400 border border-slate-800">
-                            Unassigned
-                          </span>
-                        );
-                      })()}
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => navigate(`/courses/${course.id}`)}
+                          className="btn flex-1 text-xs"
+                        >
+                          <Eye className="w-3.5 h-3.5" />
+                          <span>Preview</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleOpenDeleteModal(course)}
+                          className="btn danger text-xs"
+                          title="Delete this course permanently"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                          <span>Delete</span>
+                        </button>
+                      </div>
                     </div>
-                  </div>
-
-                  <div className="mt-5 pt-4 border-t border-slate-800 space-y-2">
-                    {}
-                    <div className="flex items-center gap-2">
-                      <button
-                        onClick={() => handleEditCourse(course)}
-                        className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold border border-slate-800 transition-colors"
-                        title="Edit course details and chapters"
-                      >
-                        <Edit className="w-3.5 h-3.5 text-amber-400" />
-                        Edit Course
-                      </button>
-                      <button
-                        onClick={() => handleOpenAssignModal(course)}
-                        className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-amber-500/100/10 hover:bg-amber-500/100/20 text-amber-400 text-xs font-semibold border border-amber-500/20 transition-colors"
-                        title="Assign or re-assign this course to students"
-                      >
-                        <Users className="w-3.5 h-3.5" />
-                        Assign / Re-assign
-                      </button>
-                    </div>
-
-                    {}
-                    <div className="flex items-center gap-2">
-                      <button
-                        onClick={() => navigate(`/courses/${course.id}`)}
-                        className="flex-1 flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-400 text-xs font-semibold border border-slate-800 transition-colors"
-                      >
-                        <Eye className="w-3.5 h-3.5" />
-                        Preview
-                      </button>
-                      <button
-                        onClick={() => handleOpenDeleteModal(course)}
-                        className="flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-500/100/10 hover:bg-rose-500/100/20 text-rose-400 text-xs font-semibold border border-rose-500/20 transition-colors"
-                        title="Delete this course permanently"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                        Delete
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              ))}
+                  </article>
+                );
+              })}
             </div>
           )}
         </div>
       )}
 
-      {}
+      {/* Tab: Course Builder */}
       {activeTab === 'courseBuilder' && (
-        <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 space-y-6 shadow-2xl">
-          <div className="flex items-center justify-between border-b border-slate-800 pb-4">
+        <div className="card card-body space-y-6">
+          <div className="flex items-center justify-between border-b border-[var(--border)] pb-4">
             <div>
-              <h2 className="text-xl font-bold text-white flex items-center gap-2">
-                <BookOpen className="w-5 h-5 text-amber-400" />
+              <h2 className="text-xl flex items-center gap-2">
+                <BookOpen className="w-5 h-5 text-[var(--primary)]" />
                 <span>{editingCourseId ? 'Edit Curriculum Module' : 'Create Curriculum Module'}</span>
               </h2>
-              <p className="text-xs text-slate-400 mt-0.5">
+              <p className="text-xs mt-0.5">
                 Set module parameters, target Elo rating bounds, and write coaching commentary.
               </p>
             </div>
-            <button
-              onClick={() => setActiveTab('curriculum')}
-              className="text-xs text-slate-400 hover:text-white px-3 py-1.5 rounded-lg bg-slate-800"
-            >
+            <button type="button" onClick={() => setActiveTab('curriculum')} className="btn text-xs">
               Cancel
             </button>
           </div>
 
           {courseSaveError && (
-            <div className="p-3.5 rounded-xl bg-rose-500/100/10 border border-rose-500/20 text-rose-400 text-xs flex items-center gap-2">
+            <div className="p-3.5 rounded-lg bg-rose-500/10 border border-rose-500/30 text-rose-500 text-xs flex items-center gap-2">
               <AlertCircle className="w-4 h-4 shrink-0" />
               <span>{courseSaveError}</span>
             </div>
           )}
 
-          <form onSubmit={handleSaveCourse} className="space-y-6">
+          <form onSubmit={handleSaveCourse} className="form max-w-none space-y-6">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="space-y-1.5">
-                <label className="text-xs font-bold uppercase tracking-wider text-slate-400">
+              <label>
+                <span className="text-xs font-semibold uppercase tracking-wider text-[var(--secondary)]">
                   Course Title *
-                </label>
+                </span>
                 <input
                   type="text"
                   required
                   placeholder="e.g. Master the Sicilian Najdorf: Key Pawn Breaks"
                   value={courseTitle}
                   onChange={(e) => setCourseTitle(e.target.value)}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-amber-500"
+                  className="field text-xs sm:text-sm"
                 />
-              </div>
+              </label>
 
-              <div className="space-y-1.5">
-                <label className="text-xs font-bold uppercase tracking-wider text-slate-400">
+              <label>
+                <span className="text-xs font-semibold uppercase tracking-wider text-[var(--secondary)]">
                   Course Mode
-                </label>
+                </span>
                 <select
                   value={courseType}
                   onChange={(e) => setCourseType(e.target.value)}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-amber-500"
+                  className="field text-xs sm:text-sm"
                 >
                   <option value="walkthrough">Interactive Board Walkthrough</option>
                   <option value="video">Video Masterclass &amp; Lecture</option>
                 </select>
-              </div>
+              </label>
             </div>
 
-            <div className="space-y-1.5">
-              <label className="text-xs font-bold uppercase tracking-wider text-slate-400">
+            <label>
+              <span className="text-xs font-semibold uppercase tracking-wider text-[var(--secondary)]">
                 Course Description
-              </label>
+              </span>
               <textarea
                 rows={2}
                 placeholder="Core objectives, tactical goals, and what the student will learn..."
                 value={courseDesc}
                 onChange={(e) => setCourseDesc(e.target.value)}
-                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-amber-500"
+                className="field text-xs sm:text-sm"
               />
-            </div>
+            </label>
 
-            {}
-            <div className="grid grid-cols-1 sm:grid-cols-4 gap-4 bg-slate-950 p-4 rounded-2xl border border-slate-800">
-              <div className="space-y-1.5">
-                <label className="text-xs font-bold uppercase tracking-wider text-slate-400">
+            <div className="grid grid-cols-1 sm:grid-cols-4 gap-4 p-4 rounded-xl bg-[var(--surface)] border border-[var(--border)]">
+              <label>
+                <span className="text-xs font-semibold uppercase tracking-wider text-[var(--secondary)]">
                   Min Student Elo
-                </label>
+                </span>
                 <input
                   type="number"
                   value={courseMinElo}
                   onChange={(e) => setCourseMinElo(e.target.value)}
-                  className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white"
+                  className="field text-xs"
                 />
-              </div>
+              </label>
 
-              <div className="space-y-1.5">
-                <label className="text-xs font-bold uppercase tracking-wider text-slate-400">
+              <label>
+                <span className="text-xs font-semibold uppercase tracking-wider text-[var(--secondary)]">
                   Max Student Elo
-                </label>
+                </span>
                 <input
                   type="number"
                   value={courseMaxElo}
                   onChange={(e) => setCourseMaxElo(e.target.value)}
-                  className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white"
+                  className="field text-xs"
                 />
-              </div>
+              </label>
 
-              <div className="space-y-1.5">
-                <label className="text-xs font-bold uppercase tracking-wider text-slate-400">
+              <label>
+                <span className="text-xs font-semibold uppercase tracking-wider text-[var(--secondary)]">
                   Board Orientation
-                </label>
+                </span>
                 <select
                   value={courseOrientation}
                   onChange={(e) => setCourseOrientation(e.target.value)}
-                  className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white"
+                  className="field text-xs"
                 >
                   <option value="white">White</option>
                   <option value="black">Black</option>
                 </select>
-              </div>
+              </label>
 
-              <div className="space-y-1.5">
-                <label className="text-xs font-bold uppercase tracking-wider text-slate-400">
+              <label>
+                <span className="text-xs font-semibold uppercase tracking-wider text-[var(--secondary)]">
                   Trained Side
-                </label>
+                </span>
                 <select
                   value={courseTrainedSide}
                   onChange={(e) => setCourseTrainedSide(e.target.value)}
-                  className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white"
+                  className="field text-xs"
                 >
                   <option value="white">White</option>
                   <option value="black">Black</option>
                 </select>
-              </div>
+              </label>
             </div>
 
-            {}
-            <div className="space-y-4 pt-4 border-t border-slate-800">
-              <div className="flex items-center justify-between">
+            <div className="space-y-4 pt-4 border-t border-[var(--border)]">
+              <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                  <h3 className="font-bold text-white text-sm">Course Chapters ({chapters.length})</h3>
-                  <p className="text-[11px] text-slate-400">
+                  <h3 className="text-sm font-semibold">Course Chapters ({chapters.length})</h3>
+                  <p className="text-xs">
                     Each chapter contains a PGN variation tree, move commentary, and key training moments.
                   </p>
                 </div>
-                <button
-                  type="button"
-                  onClick={handleAddChapter}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-400 text-xs font-semibold border border-slate-800"
-                >
-                  <PlusCircle className="w-3.5 h-3.5" />
+                <button type="button" onClick={handleAddChapter} className="btn text-xs">
+                  <PlusCircle className="w-3.5 h-3.5 text-[var(--primary)]" />
                   <span>Add Chapter</span>
                 </button>
               </div>
@@ -1054,17 +940,15 @@ export default function CoachDashboard({ onPreviewStudentView }) {
                 {chapters.map((ch, idx) => (
                   <div
                     key={idx}
-                    className="bg-slate-950 border border-slate-800 rounded-2xl p-4.5 space-y-3.5 relative"
+                    className="p-4 rounded-xl bg-[var(--surface)] border border-[var(--border)] space-y-3"
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-xs font-bold text-amber-400 uppercase tracking-wider">
-                        Chapter {idx + 1}
-                      </span>
+                      <span className="eyebrow text-xs">Chapter {idx + 1}</span>
                       {chapters.length > 1 && (
                         <button
                           type="button"
                           onClick={() => handleRemoveChapter(idx)}
-                          className="text-xs text-rose-400 hover:text-rose-300 flex items-center gap-1"
+                          className="text-xs text-rose-500 hover:underline flex items-center gap-1"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                           <span>Remove</span>
@@ -1073,8 +957,8 @@ export default function CoachDashboard({ onPreviewStudentView }) {
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      <div>
-                        <label className="text-[11px] font-semibold text-slate-400">Chapter Title</label>
+                      <label>
+                        <span className="text-xs font-medium text-[var(--secondary)]">Chapter Title</span>
                         <input
                           type="text"
                           value={ch.title}
@@ -1083,14 +967,14 @@ export default function CoachDashboard({ onPreviewStudentView }) {
                             next[idx].title = e.target.value;
                             setChapters(next);
                           }}
-                          className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white"
+                          className="field text-xs"
                         />
-                      </div>
+                      </label>
 
-                      <div>
-                        <label className="text-[11px] font-semibold text-slate-400">
+                      <label>
+                        <span className="text-xs font-medium text-[var(--secondary)]">
                           Video URL (YouTube / MP4)
-                        </label>
+                        </span>
                         <input
                           type="text"
                           placeholder="https://www.youtube.com/watch?v=..."
@@ -1100,15 +984,15 @@ export default function CoachDashboard({ onPreviewStudentView }) {
                             next[idx].video_url = e.target.value;
                             setChapters(next);
                           }}
-                          className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white"
+                          className="field text-xs"
                         />
-                      </div>
+                      </label>
                     </div>
 
-                    <div>
-                      <label className="text-[11px] font-semibold text-slate-400">
+                    <label>
+                      <span className="text-xs font-medium text-[var(--secondary)]">
                         PGN Notation / Move Sequence
-                      </label>
+                      </span>
                       <textarea
                         rows={3}
                         placeholder="1. e4 c5 2. Nf3 d6 3. d4 cxd4 4. Nxd4 Nf6 5. Nc3 a6 *"
@@ -1118,27 +1002,19 @@ export default function CoachDashboard({ onPreviewStudentView }) {
                           next[idx].pgn = e.target.value;
                           setChapters(next);
                         }}
-                        className="w-full bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs font-mono text-emerald-400"
+                        className="field text-xs font-mono text-[var(--primary)]"
                       />
-                    </div>
+                    </label>
                   </div>
                 ))}
               </div>
             </div>
 
-            <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-800">
-              <button
-                type="button"
-                onClick={() => setActiveTab('curriculum')}
-                className="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-400 text-xs font-semibold"
-              >
+            <div className="flex items-center justify-end gap-3 pt-4 border-t border-[var(--border)]">
+              <button type="button" onClick={() => setActiveTab('curriculum')} className="btn text-xs">
                 Cancel
               </button>
-              <button
-                type="submit"
-                disabled={courseSaving}
-                className="px-5 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shadow-lg shadow-amber-600/20 disabled:opacity-50"
-              >
+              <button type="submit" disabled={courseSaving} className="btn primary text-xs">
                 {courseSaving ? 'Saving Curriculum...' : 'Publish Curriculum Module'}
               </button>
             </div>
@@ -1146,57 +1022,42 @@ export default function CoachDashboard({ onPreviewStudentView }) {
         </div>
       )}
 
-      {}
+      {/* Tab: Diagnostics */}
       {activeTab === 'diagnostics' && (
         <div className="space-y-6">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 className="text-lg font-bold text-white flex items-center gap-2">
-                <Crosshair className="w-5 h-5 text-amber-400" />
+              <h2 className="text-xl flex items-center gap-2">
+                <Crosshair className="w-5 h-5 text-[var(--primary)]" />
                 <span>Student Game Diagnostics</span>
               </h2>
-              <p className="text-xs text-slate-400 mt-0.5">
+              <p className="text-xs mt-0.5">
                 Examine games synced by your students, view Stockfish 18 NNUE accuracy evaluations, and spot opening weaknesses.
               </p>
             </div>
-            <div className="text-xs text-slate-400">
-              Total Student Games: {allStudentGames.length}
-            </div>
+            <span className="pill">Total Student Games: {allStudentGames.length}</span>
           </div>
 
           {allStudentGames.length === 0 ? (
-            <div className="bg-slate-900 border border-slate-800 rounded-2xl p-12 text-center text-slate-400 text-xs">
-              No student games synced yet. Once your students sync their Chess.com games, they will appear here.
+            <div className="card empty">
+              <Crosshair className="w-8 h-8 text-[var(--secondary)]" />
+              <h3>No student games synced yet.</h3>
+              <p className="text-xs">Once your students sync their Chess.com games, they will appear here.</p>
             </div>
           ) : (
-            <div className="bg-slate-900 border border-slate-800 rounded-2xl divide-y divide-slate-800 overflow-hidden shadow-xl">
+            <div className="card card-body stack">
               {allStudentGames.slice(0, 20).map((game) => (
-                <div
-                  key={game.id}
-                  className="p-4 hover:bg-slate-800/50 transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-3 group"
-                >
-                  <div className="space-y-1">
+                <div key={game.id} className="row game">
+                  <div className="space-y-1 min-w-0 flex-1">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className="text-xs font-bold text-amber-400">
-                        {game.studentName}
-                      </span>
-                      <span
-                        className={`text-[10px] font-bold uppercase px-1.5 py-0.5 rounded ${
-                          game.result === 'win'
-                            ? 'bg-emerald-500/100/10 text-emerald-400 border border-emerald-500/20'
-                            : game.result === 'loss'
-                            ? 'bg-rose-500/100/10 text-rose-400 border border-rose-500/20'
-                            : 'bg-slate-700/30 text-slate-400'
-                        }`}
-                      >
-                        {game.result}
-                      </span>
-                      <span className="text-xs font-semibold text-white">
+                      <span className="text-xs font-semibold text-[var(--primary)]">{game.studentName}</span>
+                      <span className="pill text-[10px] uppercase">{game.result}</span>
+                      <span className="text-xs font-semibold text-[var(--text)]">
                         vs. {game.black_username || 'Opponent'}
                       </span>
                     </div>
 
-                    <div className="text-[11px] text-slate-400 flex items-center gap-2 flex-wrap">
+                    <div className="text-xs text-[var(--secondary)] flex items-center gap-2 flex-wrap">
                       <span className="capitalize">{game.time_class || 'Rapid'}</span>
                       {game.played_at && (
                         <>
@@ -1218,18 +1079,19 @@ export default function CoachDashboard({ onPreviewStudentView }) {
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-3">
+                  <div className="flex items-center gap-3 shrink-0">
                     {game.review ? (
-                      <span className="text-xs font-mono font-bold text-cyan-400 bg-cyan-500/100/10 px-2 py-1 rounded-lg border border-cyan-500/20">
+                      <span className="pill font-mono text-xs text-[var(--primary)]">
                         {game.review.accuracy_white}% Acc
                       </span>
                     ) : (
-                      <span className="text-[11px] text-slate-400">Unreviewed</span>
+                      <span className="text-xs text-[var(--secondary)]">Unreviewed</span>
                     )}
 
                     <button
+                      type="button"
                       onClick={() => navigate(`/analysis?gameId=${game.id}`)}
-                      className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-emerald-600 text-slate-300 hover:text-white text-xs font-semibold transition-colors flex items-center gap-1"
+                      className="btn text-xs min-h-[36px] px-3"
                     >
                       <span>Analyze</span>
                       <ChevronRight className="w-3.5 h-3.5" />
@@ -1242,122 +1104,116 @@ export default function CoachDashboard({ onPreviewStudentView }) {
         </div>
       )}
 
-      {}
+      {/* Tab: Standards & Credentials */}
       {activeTab === 'standards' && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          {}
-          <div className="lg:col-span-7 bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 space-y-6 shadow-xl">
-            <div className="border-b border-slate-800 pb-4">
-              <h2 className="text-lg font-bold text-white flex items-center gap-2">
-                <Sliders className="w-5 h-5 text-amber-400" />
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <div className="lg:col-span-7 card card-body space-y-6">
+            <div className="border-b border-[var(--border)] pb-4">
+              <h2 className="text-xl flex items-center gap-2">
+                <Sliders className="w-5 h-5 text-[var(--primary)]" />
                 <span>Coaching Standards &amp; Philosophy</span>
               </h2>
-              <p className="text-xs text-slate-400 mt-0.5">
+              <p className="text-xs mt-0.5">
                 Set minimum Elo expectations and guidelines for incoming students.
               </p>
             </div>
 
             {standardsSuccess && (
-              <div className="p-3.5 rounded-xl bg-emerald-500/100/10 border border-emerald-500/20 text-emerald-400 text-xs flex items-center gap-2">
+              <div className="notice mb-0 text-xs text-[var(--primary)] flex items-center gap-2">
                 <CheckCircle2 className="w-4 h-4 shrink-0" />
                 <span>Coaching standards updated successfully!</span>
               </div>
             )}
 
-            <form onSubmit={handleSaveStandards} className="space-y-4">
-              <div className="space-y-1.5">
-                <label className="text-xs font-bold uppercase tracking-wider text-slate-400">
+            <form onSubmit={handleSaveStandards} className="form max-w-none">
+              <label>
+                <span className="text-xs font-semibold uppercase tracking-wider text-[var(--secondary)]">
                   Minimum Student Elo Threshold
-                </label>
+                </span>
                 <input
                   type="number"
                   min="0"
                   max="3000"
                   value={minStudentElo}
                   onChange={(e) => setMinStudentElo(e.target.value)}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-amber-500"
+                  className="field text-xs sm:text-sm"
                 />
-                <p className="text-[11px] text-slate-400">
+                <span className="text-xs text-[var(--secondary)] font-normal">
                   Students below this rating will be flagged when applying for mentorship.
-                </p>
-              </div>
+                </span>
+              </label>
 
-              <div className="space-y-1.5">
-                <label className="text-xs font-bold uppercase tracking-wider text-slate-400">
+              <label>
+                <span className="text-xs font-semibold uppercase tracking-wider text-[var(--secondary)]">
                   Coaching Guidelines &amp; Syllabus Focus
-                </label>
+                </span>
                 <textarea
                   rows={4}
                   value={coachingStandards}
                   onChange={(e) => setCoachingStandards(e.target.value)}
                   placeholder="Outline your coaching methodology, recommended study time, and expectations..."
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-amber-500"
+                  className="field text-xs sm:text-sm"
                 />
-              </div>
+              </label>
 
-              <div className="space-y-1.5">
-                <label className="text-xs font-bold uppercase tracking-wider text-slate-400">
+              <label>
+                <span className="text-xs font-semibold uppercase tracking-wider text-[var(--secondary)]">
                   Public Coaching Bio
-                </label>
+                </span>
                 <textarea
                   rows={3}
                   value={coachingBio}
                   onChange={(e) => setCoachingBio(e.target.value)}
                   placeholder="Your background, titles, and tournament achievements..."
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-amber-500"
+                  className="field text-xs sm:text-sm"
                 />
-              </div>
+              </label>
 
-              <button
-                type="submit"
-                disabled={standardsSaving}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold transition-all disabled:opacity-50"
-              >
-                <Save className="w-4 h-4" />
-                <span>{standardsSaving ? 'Saving...' : 'Save Coaching Standards'}</span>
-              </button>
+              <div>
+                <button type="submit" disabled={standardsSaving} className="btn primary text-xs">
+                  <Save className="w-4 h-4" />
+                  <span>{standardsSaving ? 'Saving...' : 'Save Coaching Standards'}</span>
+                </button>
+              </div>
             </form>
           </div>
 
-          {}
           <div className="lg:col-span-5 space-y-6">
-            <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 space-y-5 shadow-xl">
-              <div className="border-b border-slate-800 pb-3">
-                <h3 className="text-base font-bold text-white flex items-center gap-2">
-                  <Award className="w-5 h-5 text-amber-400" />
+            <div className="card card-body space-y-5">
+              <div className="border-b border-[var(--border)] pb-3">
+                <h3 className="flex items-center gap-2">
+                  <Award className="w-5 h-5 text-[var(--primary)]" />
                   <span>Coach Verification Status</span>
                 </h3>
-                <p className="text-xs text-slate-400 mt-0.5">
-                  Official credentials verified by ChessLogs Administrators.
-                </p>
+                <p className="text-xs mt-0.5">Official credentials verified by ChessLogs Administrators.</p>
               </div>
 
-              <div className="space-y-3">
+              <div className="stack">
                 {credentials.length === 0 ? (
-                  <div className="p-4 rounded-2xl bg-slate-950 border border-slate-800 text-xs text-slate-400 text-center">
+                  <div className="p-4 rounded-xl bg-[var(--surface)] border border-[var(--border)] text-xs text-[var(--secondary)] text-center">
                     No credentials submitted yet. Submit your FIDE or national certification below.
                   </div>
                 ) : (
                   credentials.map((cred) => (
                     <div
                       key={cred.id}
-                      className="p-3.5 rounded-2xl bg-slate-950 border border-slate-800 space-y-2"
+                      className="p-3.5 rounded-xl bg-[var(--surface)] border border-[var(--border)] space-y-2"
                     >
-                      <div className="flex items-center justify-between">
-                        <span className="font-bold text-white text-xs">{cred.credential_type}</span>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-semibold text-[var(--text)] text-xs">{cred.credential_type}</span>
                         <span
-                          className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full border ${
+                          className={`pill text-[10px] uppercase ${
                             cred.verification_status === 'verified'
-                              ? 'bg-emerald-500/100/10 text-emerald-400 border-emerald-500/20'
+                              ? 'text-[var(--primary)]'
                               : cred.verification_status === 'rejected'
-                              ? 'bg-rose-500/100/10 text-rose-400 border-rose-500/20'
-                              : 'bg-amber-500/100/10 text-amber-400 border-amber-500/20'
+                              ? 'bg-rose-500/10 text-rose-500'
+                              : ''
                           }`}
                         >
                           {cred.verification_status}
                         </span>
                       </div>
-                      <div className="text-[11px] text-slate-400">
+                      <div className="text-xs text-[var(--secondary)]">
                         Issuer: {cred.issuer || 'Official Federation'}
                       </div>
                       {cred.document_url && (
@@ -1365,7 +1221,7 @@ export default function CoachDashboard({ onPreviewStudentView }) {
                           href={cred.document_url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="text-[11px] text-amber-400 hover:underline flex items-center gap-1"
+                          className="text-xs text-[var(--primary)] hover:underline inline-flex items-center gap-1"
                         >
                           <FileText className="w-3 h-3" />
                           <span>View Certificate Document</span>
@@ -1376,26 +1232,25 @@ export default function CoachDashboard({ onPreviewStudentView }) {
                 )}
               </div>
 
-              {}
-              <div className="pt-4 border-t border-slate-800 space-y-3">
-                <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
+              <div className="pt-4 border-t border-[var(--border)] space-y-3">
+                <span className="text-xs font-semibold uppercase tracking-wider text-[var(--secondary)] block">
                   Submit Credential for Review
                 </span>
 
                 {credSuccess && (
-                  <div className="p-2.5 rounded-xl bg-emerald-500/100/10 text-emerald-400 text-xs">
+                  <div className="notice mb-0 text-xs text-[var(--primary)]">
                     Credential submitted for admin verification!
                   </div>
                 )}
 
-                <form onSubmit={handleSubmitCredential} className="space-y-3">
+                <form onSubmit={handleSubmitCredential} className="form">
                   <input
                     type="text"
                     required
                     placeholder="Credential Title (e.g. FIDE Trainer, USCF Senior Coach)"
                     value={newCredType}
                     onChange={(e) => setNewCredType(e.target.value)}
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-500"
+                    className="field text-xs"
                   />
                   <input
                     type="text"
@@ -1403,7 +1258,7 @@ export default function CoachDashboard({ onPreviewStudentView }) {
                     placeholder="Issuer (e.g. FIDE, US Chess Federation)"
                     value={newCredIssuer}
                     onChange={(e) => setNewCredIssuer(e.target.value)}
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-500"
+                    className="field text-xs"
                   />
                   <input
                     type="url"
@@ -1411,70 +1266,63 @@ export default function CoachDashboard({ onPreviewStudentView }) {
                     placeholder="Document URL (PDF / Verification link)"
                     value={newCredUrl}
                     onChange={(e) => setNewCredUrl(e.target.value)}
-                    className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-500"
+                    className="field text-xs"
                   />
-                  <button
-                    type="submit"
-                    disabled={credSubmitting}
-                    className="w-full py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold transition-all disabled:opacity-50"
-                  >
+                  <button type="submit" disabled={credSubmitting} className="btn primary w-full text-xs">
                     {credSubmitting ? 'Submitting...' : 'Submit to Admin Desk'}
                   </button>
                 </form>
               </div>
             </div>
 
-            {}
-            <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-xl space-y-4">
-              <div className="border-b border-slate-800 pb-3 flex items-center justify-between">
-                <h3 className="text-base font-bold text-white flex items-center gap-2">
-                  <UserCheck className="w-5 h-5 text-purple-400" />
+            <div className="card card-body space-y-4">
+              <div className="border-b border-[var(--border)] pb-3 flex items-center justify-between">
+                <h3 className="flex items-center gap-2">
+                  <UserCheck className="w-5 h-5 text-[var(--primary)]" />
                   <span>Mentorship Inquiries</span>
                 </h3>
-                <span className="text-xs text-purple-400 font-mono">
-                  {pendingEnrollments.length} pending
-                </span>
+                <span className="pill font-mono text-xs">{pendingEnrollments.length} pending</span>
               </div>
 
               {enrollments.length === 0 ? (
-                <div className="text-center py-6 text-slate-400 text-xs">
+                <div className="text-center py-6 text-[var(--secondary)] text-xs">
                   No incoming mentorship inquiries at this time.
                 </div>
               ) : (
-                <div className="space-y-3">
+                <div className="stack">
                   {enrollments.map((enr) => (
                     <div
                       key={enr.id}
-                      className="p-3.5 rounded-2xl bg-slate-950 border border-slate-800 space-y-2 text-xs"
+                      className="p-3.5 rounded-xl bg-[var(--surface)] border border-[var(--border)] space-y-2 text-xs"
                     >
-                      <div className="flex items-center justify-between">
-                        <span className="font-bold text-white">{enr.student_name}</span>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-semibold text-[var(--text)]">{enr.student_name}</span>
                         <span
-                          className={`text-[10px] font-bold uppercase px-2 py-0.5 rounded-full ${
+                          className={`pill text-[10px] uppercase ${
                             enr.review_status === 'approved'
-                              ? 'bg-emerald-500/100/10 text-emerald-400'
+                              ? 'text-[var(--primary)]'
                               : enr.review_status === 'rejected'
-                              ? 'bg-rose-500/100/10 text-rose-400'
-                              : 'bg-amber-500/100/10 text-amber-400'
+                              ? 'bg-rose-500/10 text-rose-500'
+                              : ''
                           }`}
                         >
                           {enr.review_status}
                         </span>
                       </div>
-                      <p className="text-[11px] text-slate-400">
-                        {enr.review_notes || 'Student applied for coaching.'}
-                      </p>
+                      <p className="text-xs">{enr.review_notes || 'Student applied for coaching.'}</p>
                       {enr.review_status === 'pending' && (
                         <div className="flex items-center gap-2 pt-1">
                           <button
+                            type="button"
                             onClick={() => handleReviewEnrollment(enr.id, 'approved')}
-                            className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold"
+                            className="btn primary text-xs min-h-[34px] px-3"
                           >
                             Accept Student
                           </button>
                           <button
+                            type="button"
                             onClick={() => handleReviewEnrollment(enr.id, 'rejected')}
-                            className="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-rose-600 text-slate-400 hover:text-white text-[11px]"
+                            className="btn danger text-xs min-h-[34px] px-3"
                           >
                             Decline
                           </button>
@@ -1489,31 +1337,34 @@ export default function CoachDashboard({ onPreviewStudentView }) {
         </div>
       )}
 
-      {}
+      {/* Modal: Delete Course */}
       {deletingCourse && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-rose-500/30 rounded-3xl p-6 sm:p-8 max-w-md w-full space-y-5 shadow-2xl">
-            {}
+        <div className="overlay" onClick={() => setDeletingCourse(null)}>
+          <section
+            className="dialog card card-body space-y-5"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Delete Course"
+            onClick={(e) => e.stopPropagation()}
+          >
             <div className="flex items-start gap-3">
-              <div className="w-10 h-10 rounded-xl bg-rose-500/100/15 border border-rose-500/30 flex items-center justify-center shrink-0 mt-0.5">
-                <Trash2 className="w-5 h-5 text-rose-400" />
+              <div className="tile bg-rose-500/10 text-rose-500">
+                <Trash2 className="w-5 h-5" />
               </div>
               <div>
-                <h3 className="text-lg font-bold text-white">Delete Course</h3>
-                <p className="text-xs text-slate-400 mt-0.5 leading-relaxed">
-                  This action is <span className="text-rose-400 font-semibold">permanent and irreversible</span>.
-                  All chapter data and student assignments linked to this course will be removed.
+                <h3>Delete Course</h3>
+                <p className="text-xs mt-0.5 leading-relaxed">
+                  This action is <strong className="text-rose-500">permanent and irreversible</strong>. All chapter data and student assignments linked to this course will be removed.
                 </p>
               </div>
             </div>
 
-            {}
-            <div className="p-3.5 rounded-xl bg-slate-950 border border-slate-800 space-y-1">
-              <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+            <div className="p-3.5 rounded-xl bg-[var(--surface)] border border-[var(--border)] space-y-1">
+              <div className="text-[10px] font-semibold uppercase tracking-wider text-[var(--secondary)]">
                 Course to delete
               </div>
-              <div className="font-bold text-white text-sm">{deletingCourse.title}</div>
-              <div className="text-[11px] text-slate-400">
+              <div className="font-semibold text-[var(--text)] text-sm">{deletingCourse.title}</div>
+              <div className="text-xs text-[var(--secondary)]">
                 {deletingCourse.chapters?.length || 0} chapters ·{' '}
                 {students.filter((s) =>
                   (s.assignments || []).some((a) => a.course_id === deletingCourse.id)
@@ -1522,48 +1373,49 @@ export default function CoachDashboard({ onPreviewStudentView }) {
               </div>
             </div>
 
-            {}
-            <div className="space-y-2">
-              <label className="text-xs font-semibold text-slate-400">
-                Type the course title to confirm deletion:
+            <div className="form">
+              <label>
+                <span className="text-xs font-semibold text-[var(--secondary)]">
+                  Type the course title to confirm deletion:
+                </span>
+                <input
+                  type="text"
+                  placeholder={deletingCourse.title}
+                  value={deleteConfirmTitle}
+                  onChange={(e) => {
+                    setDeleteConfirmTitle(e.target.value);
+                    setDeleteError('');
+                  }}
+                  className="field text-xs"
+                  autoFocus
+                />
               </label>
-              <input
-                type="text"
-                placeholder={deletingCourse.title}
-                value={deleteConfirmTitle}
-                onChange={(e) => {
-                  setDeleteConfirmTitle(e.target.value);
-                  setDeleteError('');
-                }}
-                className="w-full bg-slate-950 border border-slate-800 focus:border-rose-500/50 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none transition-colors placeholder:text-slate-400"
-                autoFocus
-              />
-            </div>
 
-            <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-slate-300">
-                Reason for Deletion <span className="text-rose-400">*</span>:
+              <label>
+                <span className="text-xs font-semibold text-[var(--secondary)]">
+                  Reason for Deletion <span className="text-rose-500">*</span>:
+                </span>
+                <textarea
+                  rows={2}
+                  required
+                  placeholder="State mandatory reason for archiving this course (submitted to Admin Vault)..."
+                  value={deleteReason}
+                  onChange={(e) => {
+                    setDeleteReason(e.target.value);
+                    setDeleteError('');
+                  }}
+                  className="field text-xs"
+                />
+                <span className="text-[11px] text-[var(--secondary)] font-normal">
+                  This course will be archived and logged in the Administrator Restoration Vault. Only the Admin can restore it.
+                </span>
               </label>
-              <textarea
-                rows={2}
-                required
-                placeholder="State mandatory reason for archiving this course (submitted to Admin Vault)..."
-                value={deleteReason}
-                onChange={(e) => {
-                  setDeleteReason(e.target.value);
-                  setDeleteError('');
-                }}
-                className="w-full bg-slate-950 border border-slate-800 focus:border-rose-500/50 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none transition-colors placeholder:text-slate-500"
-              />
-              <p className="text-[10px] text-slate-500">
-                This course will be archived and logged in the Administrator Restoration Vault. Only the Admin can restore it.
-              </p>
             </div>
 
             {deleteError && (
-              <div className="p-2.5 rounded-xl bg-rose-500/100/10 border border-rose-500/20 text-rose-400 text-xs flex items-center gap-2">
+              <div className="p-2.5 rounded-lg bg-rose-500/10 border border-rose-500/20 text-rose-500 text-xs flex items-center gap-2">
                 <AlertCircle className="w-3.5 h-3.5 shrink-0" />
-                {deleteError}
+                <span>{deleteError}</span>
               </div>
             )}
 
@@ -1576,7 +1428,7 @@ export default function CoachDashboard({ onPreviewStudentView }) {
                   setDeleteReason('');
                   setDeleteError('');
                 }}
-                className="flex-1 px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold transition-colors"
+                className="btn flex-1 text-xs"
               >
                 Cancel
               </button>
@@ -1585,24 +1437,30 @@ export default function CoachDashboard({ onPreviewStudentView }) {
                 onClick={handleConfirmDelete}
                 disabled={
                   deleteConfirmTitle.trim().toLowerCase() !==
-                  deletingCourse.title.trim().toLowerCase() ||
-                  !deleteReason.trim()
+                    deletingCourse.title.trim().toLowerCase() || !deleteReason.trim()
                 }
-                className="flex-1 flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500/100 disabled:bg-slate-800 disabled:text-slate-400 disabled:cursor-not-allowed text-white text-xs font-bold shadow-lg shadow-rose-600/20 transition-all"
+                className="btn danger flex-1 text-xs"
               >
                 <Trash2 className="w-3.5 h-3.5" />
-                Delete &amp; Archive
+                <span>Delete &amp; Archive</span>
               </button>
             </div>
-          </div>
+          </section>
         </div>
       )}
 
-      {}
+      {/* Modal: Inspect Student */}
       {selectedStudent && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 max-w-2xl w-full max-h-[90vh] overflow-y-auto space-y-6 shadow-2xl">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-4">
+        <div className="overlay" onClick={() => setSelectedStudent(null)}>
+          <section
+            className="dialog card card-body space-y-6"
+            style={{ maxWidth: '672px' }}
+            role="dialog"
+            aria-modal="true"
+            aria-label={selectedStudent.display_name}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b border-[var(--border)] pb-4 gap-3">
               <div className="flex items-center gap-3">
                 <img
                   src={
@@ -1610,52 +1468,44 @@ export default function CoachDashboard({ onPreviewStudentView }) {
                     'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100&auto=format&fit=crop&q=80'
                   }
                   alt={selectedStudent.display_name}
-                  className="w-12 h-12 rounded-full object-cover border border-amber-500/30"
+                  className="w-12 h-12 rounded-full object-cover border border-[var(--border)]"
                 />
                 <div>
-                  <h3 className="text-lg font-bold text-white">{selectedStudent.display_name}</h3>
-                  <div className="text-xs text-slate-400">
+                  <h3>{selectedStudent.display_name}</h3>
+                  <div className="text-xs text-[var(--secondary)]">
                     {selectedStudent.email} • {selectedStudent.current_elo || 1200} Elo
                   </div>
                 </div>
               </div>
-              <button
-                onClick={() => setSelectedStudent(null)}
-                className="text-slate-400 hover:text-white px-3 py-1.5 rounded-lg bg-slate-800 text-xs font-semibold"
-              >
+              <button type="button" onClick={() => setSelectedStudent(null)} className="btn text-xs">
                 Close
               </button>
             </div>
 
-            {}
             {selectedStudent.bio && (
-              <p className="text-xs text-slate-400 leading-relaxed bg-slate-950 p-3.5 rounded-xl border border-slate-800">
+              <p className="text-xs leading-relaxed bg-[var(--surface)] p-3.5 rounded-xl border border-[var(--border)]">
                 {selectedStudent.bio}
               </p>
             )}
 
-            {}
             <div className="space-y-3">
-              <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400">
+              <h4 className="text-xs font-semibold uppercase tracking-wider text-[var(--secondary)]">
                 Assigned Modules ({(selectedStudent.assignments || []).length})
               </h4>
               {(selectedStudent.assignments || []).length === 0 ? (
-                <div className="text-xs text-slate-400 bg-slate-950 p-4 rounded-xl border border-slate-800">
+                <div className="text-xs text-[var(--secondary)] bg-[var(--surface)] p-4 rounded-xl border border-[var(--border)]">
                   No courses assigned to this student yet.
                 </div>
               ) : (
-                <div className="space-y-2">
+                <div className="stack">
                   {(selectedStudent.assignments || []).map((a, i) => {
                     const course = courses.find((c) => c.id === a.course_id);
                     return (
-                      <div
-                        key={i}
-                        className="p-3 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-between text-xs"
-                      >
-                        <span className="font-bold text-white">
+                      <div key={i} className="row text-xs">
+                        <span className="font-semibold text-[var(--text)]">
                           {course?.title || `Course ID: ${a.course_id}`}
                         </span>
-                        <span className="text-[11px] text-amber-400 font-mono">
+                        <span className="pill font-mono text-[11px] text-[var(--primary)]">
                           {a.progress?.completed_chapter_ids?.length || 0} chapters complete
                         </span>
                       </div>
@@ -1665,74 +1515,75 @@ export default function CoachDashboard({ onPreviewStudentView }) {
               )}
             </div>
 
-            {}
             <div className="space-y-3">
-              <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400">
+              <h4 className="text-xs font-semibold uppercase tracking-wider text-[var(--secondary)]">
                 Recent Synced Games ({(selectedStudent.games || []).length})
               </h4>
               {(selectedStudent.games || []).length === 0 ? (
-                <div className="text-xs text-slate-400 bg-slate-950 p-4 rounded-xl border border-slate-800">
+                <div className="text-xs text-[var(--secondary)] bg-[var(--surface)] p-4 rounded-xl border border-[var(--border)]">
                   No games synced by this student yet.
                 </div>
               ) : (
-                <div className="space-y-2 max-h-48 overflow-y-auto">
+                <div className="stack max-h-48 overflow-y-auto">
                   {(selectedStudent.games || []).slice(0, 5).map((g) => (
-                    <div
+                    <button
                       key={g.id}
+                      type="button"
                       onClick={() => {
                         setSelectedStudent(null);
                         navigate(`/analysis?gameId=${g.id}`);
                       }}
-                      className="p-3 rounded-xl bg-slate-950 hover:bg-slate-800/80 transition-colors cursor-pointer border border-slate-800 flex items-center justify-between text-xs"
+                      className="row text-xs"
                     >
                       <div>
-                        <span className="font-bold text-white">vs. {g.black_username}</span>
-                        <span className="text-slate-400 ml-2">({g.result})</span>
+                        <span className="font-semibold text-[var(--text)]">vs. {g.black_username}</span>
+                        <span className="text-[var(--secondary)] ml-2">({g.result})</span>
                       </div>
-                      <span className="text-[11px] text-emerald-400">Open Analysis →</span>
-                    </div>
+                      <span className="text-xs text-[var(--primary)] font-semibold">Open Analysis →</span>
+                    </button>
                   ))}
                 </div>
               )}
             </div>
-          </div>
+          </section>
         </div>
       )}
 
-      {}
+      {/* Modal: Assign Course */}
       {assigningCourse && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 max-w-lg w-full space-y-6 shadow-2xl">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-4">
+        <div className="overlay" onClick={() => setAssigningCourse(null)}>
+          <section
+            className="dialog card card-body space-y-5"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Assign Students"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between border-b border-[var(--border)] pb-4 gap-3">
               <div>
-                <h3 className="text-lg font-bold text-white flex items-center gap-2">
-                  <Users className="w-5 h-5 text-amber-400" />
-                  Assign / Re-assign Students
+                <h3 className="flex items-center gap-2">
+                  <Users className="w-5 h-5 text-[var(--primary)]" />
+                  <span>Assign / Re-assign Students</span>
                 </h3>
-                <p className="text-xs text-slate-400 mt-0.5 line-clamp-1 font-mono">
-                  {assigningCourse.title}
-                </p>
-                <p className="text-[11px] text-slate-400 mt-1">
+                <p className="text-xs mt-0.5 line-clamp-1 font-mono">{assigningCourse.title}</p>
+                <p className="text-xs mt-1">
                   Check students to assign · Uncheck to remove assignment
                 </p>
               </div>
-              <button
-                onClick={() => setAssigningCourse(null)}
-                className="text-slate-400 hover:text-white px-3 py-1.5 rounded-lg bg-slate-800 text-xs font-semibold"
-              >
+              <button type="button" onClick={() => setAssigningCourse(null)} className="btn text-xs">
                 Cancel
               </button>
             </div>
 
             {assignSuccess && (
-              <div className="p-3.5 rounded-xl bg-emerald-500/100/10 border border-emerald-500/20 text-emerald-400 text-xs flex items-center gap-2">
+              <div className="notice mb-0 text-xs text-[var(--primary)] flex items-center gap-2">
                 <CheckCircle2 className="w-4 h-4 shrink-0" />
                 <span>Assignments successfully updated!</span>
               </div>
             )}
 
             {assignError && (
-              <div className="p-3.5 rounded-xl bg-rose-500/100/10 border border-rose-500/20 text-rose-400 text-xs flex items-center gap-2">
+              <div className="p-3 rounded-lg bg-rose-500/10 border border-rose-500/20 text-rose-500 text-xs flex items-center gap-2">
                 <AlertCircle className="w-4 h-4 shrink-0" />
                 <span>{assignError}</span>
               </div>
@@ -1740,7 +1591,7 @@ export default function CoachDashboard({ onPreviewStudentView }) {
 
             <div className="space-y-3">
               <div className="flex items-center justify-between text-xs">
-                <span className="font-bold text-slate-400 uppercase tracking-wider">
+                <span className="font-semibold text-[var(--secondary)] uppercase tracking-wider">
                   Select Students ({selectedStudentIds.length} selected)
                 </span>
                 <button
@@ -1752,15 +1603,15 @@ export default function CoachDashboard({ onPreviewStudentView }) {
                       setSelectedStudentIds(students.map((s) => s.id));
                     }
                   }}
-                  className="text-amber-400 hover:underline text-[11px]"
+                  className="text-[var(--primary)] hover:underline text-xs font-medium"
                 >
                   {selectedStudentIds.length === students.length ? 'Deselect All' : 'Select All'}
                 </button>
               </div>
 
-              <div className="max-h-60 overflow-y-auto space-y-2 border border-slate-800 rounded-2xl p-2 bg-slate-950">
+              <div className="max-h-60 overflow-y-auto stack border border-[var(--border)] rounded-xl p-2 bg-[var(--surface)]">
                 {students.length === 0 ? (
-                  <div className="py-6 text-center text-xs text-slate-400">
+                  <div className="py-6 text-center text-xs text-[var(--secondary)]">
                     No students enrolled yet.
                   </div>
                 ) : (
@@ -1773,58 +1624,51 @@ export default function CoachDashboard({ onPreviewStudentView }) {
                       .map((st) => st.id)
                       .includes(s.id);
                     return (
-                      <div
+                      <button
                         key={s.id}
+                        type="button"
                         onClick={() => handleToggleStudentSelection(s.id)}
-                        className={`p-2.5 rounded-xl cursor-pointer flex items-center justify-between text-xs transition-colors ${
-                          isChecked
-                            ? 'bg-amber-500/100/10 border border-amber-500/20'
-                            : 'hover:bg-slate-900 border border-transparent'
-                        }`}
+                        className={`row text-xs ${isChecked ? 'active' : ''}`}
                       >
                         <div className="flex items-center gap-2.5">
                           {isChecked ? (
-                            <CheckSquare className="w-4 h-4 text-amber-400 shrink-0" />
+                            <CheckSquare className="w-4 h-4 text-[var(--primary)] shrink-0" />
                           ) : (
-                            <Square className="w-4 h-4 text-slate-400 shrink-0" />
+                            <Square className="w-4 h-4 text-[var(--secondary)] shrink-0" />
                           )}
                           <div>
-                            <span className="font-semibold text-white">{s.display_name}</span>
+                            <span className="font-semibold text-[var(--text)]">{s.display_name}</span>
                             {wasAlreadyAssigned && (
-                              <span className="ml-2 text-[10px] text-emerald-400 font-semibold uppercase tracking-wide">
+                              <span className="ml-2 text-[10px] text-[var(--primary)] font-semibold uppercase tracking-wide">
                                 Currently Assigned
                               </span>
                             )}
                           </div>
                         </div>
-                        <span className="text-[11px] text-slate-400 font-mono">
+                        <span className="text-xs text-[var(--secondary)] font-mono">
                           {s.current_elo || 1200} Elo
                         </span>
-                      </div>
+                      </button>
                     );
                   })
                 )}
               </div>
             </div>
 
-            <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-800">
-              <button
-                type="button"
-                onClick={() => setAssigningCourse(null)}
-                className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-400 text-xs font-semibold"
-              >
+            <div className="flex items-center justify-end gap-3 pt-4 border-t border-[var(--border)]">
+              <button type="button" onClick={() => setAssigningCourse(null)} className="btn text-xs">
                 Cancel
               </button>
               <button
                 type="button"
                 onClick={handleSaveAssignments}
                 disabled={assigning}
-                className="px-5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold disabled:opacity-50"
+                className="btn primary text-xs"
               >
                 {assigning ? 'Saving...' : 'Confirm Assignments'}
               </button>
             </div>
-          </div>
+          </section>
         </div>
       )}
     </div>

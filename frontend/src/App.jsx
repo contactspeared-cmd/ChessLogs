@@ -1,9 +1,10 @@
-import React, { useState } from 'react';
-import { BrowserRouter, Routes, Route, Navigate, useLocation, Link } from 'react-router-dom';
+import React, { useEffect, useState } from 'react';
+import { BrowserRouter, Routes, Route, Navigate, Link, useLocation } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import Navbar from './components/Navbar';
 import Sidebar from './components/Sidebar';
+import { ChessKnightIcon } from './components/ChessIcons';
 
 import Landing from './pages/Landing';
 import Login from './pages/Login';
@@ -28,43 +29,91 @@ import ChatWidget from './components/ChatWidget';
 
 function AppLayout({ children }) {
   const location = useLocation();
-  const { user, isCoach, isAdmin } = useAuth();
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const { isCoach, isAdmin } = useAuth();
+
+  const [theme, setTheme] = useState(() => {
+    try {
+      return localStorage.getItem('chesslogs-theme') || 'auto';
+    } catch {
+      return 'auto';
+    }
+  });
+  const [dark, setDark] = useState(false);
+
+  useEffect(() => {
+    const mq = window.matchMedia('(prefers-color-scheme: dark)');
+    const apply = () => {
+      const isDark = theme === 'dark' || (theme === 'auto' && mq.matches);
+      setDark(isDark);
+      document.documentElement.dataset.theme = isDark ? 'dark' : 'light';
+    };
+    apply();
+    mq.addEventListener('change', apply);
+    try {
+      localStorage.setItem('chesslogs-theme', theme);
+    } catch {}
+    return () => mq.removeEventListener('change', apply);
+  }, [theme]);
+
+  useEffect(() => {
+    const onThemeSync = () => {
+      try {
+        const stored = localStorage.getItem('chesslogs-theme') || 'auto';
+        setTheme(stored);
+      } catch {}
+    };
+    window.addEventListener('storage', onThemeSync);
+    window.addEventListener('chesslogs-theme-change', onThemeSync);
+    return () => {
+      window.removeEventListener('storage', onThemeSync);
+      window.removeEventListener('chesslogs-theme-change', onThemeSync);
+    };
+  }, []);
 
   const isAuthPage = ['/login', '/signup'].includes(location.pathname);
-  const isSidebarPage = isAdmin || ['/coach', '/admin'].includes(location.pathname);
-  const sidebarPad = sidebarCollapsed ? 'lg:pl-20' : 'lg:pl-64';
+  const isSidebarPage = isAdmin || (isCoach && location.pathname.startsWith('/coach')) || location.pathname.startsWith('/admin');
+  const isFullBleedLanding = location.pathname === '/';
+  const isTraining = location.pathname.endsWith('/train');
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col font-sans antialiased">
-      {!isAuthPage && isSidebarPage && (
-        <Sidebar collapsed={sidebarCollapsed} onCollapsedChange={setSidebarCollapsed} />
+    <div className="min-h-screen flex flex-col">
+      {!isAuthPage && (
+        <Navbar theme={theme} setTheme={setTheme} dark={dark} />
       )}
-      {!isAuthPage && !isSidebarPage && <Navbar />}
+      {!isAuthPage && isSidebarPage && (
+        <Sidebar theme={theme} setTheme={setTheme} dark={dark} />
+      )}
 
-      <main className={`flex-1 pb-16 ${isSidebarPage ? `${sidebarPad} pt-16 lg:pt-0` : ''}`}>
-        <ErrorBoundary key={location.pathname}>
+      <main
+        className={`flex-1 ${
+          isFullBleedLanding || isAuthPage
+            ? ''
+            : `wrap inner ${isSidebarPage ? 'portal-content' : ''}`
+        }`}
+      >
+        <ErrorBoundary>
           {children}
         </ErrorBoundary>
       </main>
 
       {!isAuthPage && <ChatWidget />}
 
-      {!isAuthPage && (
-        <footer className={`border-t border-slate-800 bg-slate-900 py-10 text-xs text-slate-400 text-center ${isSidebarPage ? sidebarPad : ''}`}>
-          <div className="max-w-7xl mx-auto px-4 space-y-3">
-            <div className="flex items-center justify-center gap-6 font-semibold text-slate-300">
-              <Link to="/marketplace" className="hover:text-emerald-400">Marketplace</Link>
-              <Link to="/support" className="hover:text-emerald-400">Customer Support</Link>
-              <Link to="/feedback" className="hover:text-emerald-400">Community Feedback</Link>
-              <Link to="/profile" className="hover:text-emerald-400">Account Access</Link>
+      {!isAuthPage && !isTraining && (
+        <footer>
+          <div className={`${isSidebarPage ? 'portal-content' : 'wrap'} flex justify-between flex-wrap gap-4 items-center`}>
+            <Link to="/" className="wordmark">
+              <span className="logo">
+                <ChessKnightIcon className="w-5 h-5" />
+              </span>
+              ChessLogs
+            </Link>
+            <div className="flex flex-wrap gap-4 items-center">
+              <Link to="/marketplace">Marketplace</Link>
+              <Link to="/support">Support</Link>
+              <Link to="/feedback">Feedback</Link>
+              {isCoach && <Link to="/coach">Coach portal</Link>}
+              {isAdmin && <Link to="/admin">Admin</Link>}
             </div>
-            <p className="font-bold text-slate-200">
-              ChessLogs LMS — Science-Backed MoveTrainer &amp; Spaced Repetition Platform
-            </p>
-            <p className="max-w-2xl mx-auto text-slate-400">
-              Powered by Stockfish 18 NNUE (WASM Web Worker) &amp; Chess.com Public API. Evaluations closely reflect engine classifications.
-            </p>
           </div>
         </footer>
       )}

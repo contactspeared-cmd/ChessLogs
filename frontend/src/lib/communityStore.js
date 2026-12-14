@@ -1,96 +1,17 @@
-import { getAllAccounts, getStudentEnrollments } from './authStore';
+import { getAllAccounts, getStudentEnrollments, REMOVED_SEED_IDS, REMOVED_SEED_EMAILS } from './authStore';
 import { getAllStudents } from './db';
 
 const STORAGE_CHAT = 'chesslogs_chat_messages';
 const STORAGE_SUPPORT = 'chesslogs_support_tickets';
 const STORAGE_FEEDBACK = 'chesslogs_feedback_items';
 
-const SEED_MESSAGES = [
-  {
-    id: 'msg-seed-1',
-    sender_id: 'coach-magnus-uuid',
-    receiver_id: 'student-alex-uuid',
-    text: 'Welcome to the training cohort Alex! Review chapter 1 of the Sicilian walkthrough before our tactical session tomorrow.',
-    pgn: '1. e4 c5 2. Nf3 d6 3. d4 cxd4 4. Nxd4 Nf6 5. Nc3 g6 *',
-    created_at: new Date(Date.now() - 3600000 * 24).toISOString(),
-    is_read: true,
-  },
-  {
-    id: 'msg-seed-2',
-    sender_id: 'student-alex-uuid',
-    receiver_id: 'coach-magnus-uuid',
-    text: 'Thank you coach! I worked through the Dragon setup moves and found the bishop sacrifice on g7 fascinating.',
-    pgn: '',
-    created_at: new Date(Date.now() - 3600000 * 18).toISOString(),
-    is_read: true,
-  },
-  {
-    id: 'msg-seed-3',
-    sender_id: 'coach-magnus-uuid',
-    receiver_id: 'student-alex-uuid',
-    text: 'Good job. Pay close attention to move 12 h4 thrusts in Yugoslav Attack.',
-    pgn: '1. e4 c5 2. Nf3 d6 3. d4 cxd4 4. Nxd4 Nf6 5. Nc3 g6 6. Be3 Bg7 7. f3 O-O 8. Qd2 Nc6 9. Bc4 Bd7 10. O-O-O Rc8 11. Bb3 Ne5 12. h4 *',
-    created_at: new Date(Date.now() - 3600000 * 2).toISOString(),
-    is_read: false,
-  },
-];
+const SEED_MESSAGES = [];
 
-const SEED_TICKETS = [
-  {
-    id: 'tkt-001',
-    user_id: 'student-alex-uuid',
-    user_name: 'Alex M. Rivera Jr.',
-    user_email: 'student@chesslogs.com',
-    category: 'MoveTrainer',
-    subject: 'Spaced repetition flashcard reset issue',
-    message: 'When I finish chapter 2, the spaced repetition scheduling interval does not recalculate immediately.',
-    status: 'resolved',
-    priority: 'medium',
-    response: 'The algorithm updates your interval upon reaching 100% accuracy. Please refresh your course cards.',
-    created_at: new Date(Date.now() - 3600000 * 48).toISOString(),
-    updated_at: new Date(Date.now() - 3600000 * 24).toISOString(),
-  },
-  {
-    id: 'tkt-002',
-    user_id: 'coach-magnus-uuid',
-    user_name: 'Magnus C. Carlsen',
-    user_email: 'coach@chesslogs.com',
-    category: 'Curriculum Studio',
-    subject: 'PGN import with nested sub-variations',
-    message: 'Would like to request multi-branch variation tree parsing during PGN chapter wizard imports.',
-    status: 'in-review',
-    priority: 'high',
-    response: 'Engine Variation Tools team is testing multi-PV subvariation trees in Stockfish 18 NNUE.',
-    created_at: new Date(Date.now() - 3600000 * 12).toISOString(),
-    updated_at: new Date(Date.now() - 3600000 * 4).toISOString(),
-  },
-];
+const SEED_TICKETS = [];
 
 const SEED_FEEDBACK = [
   {
     id: 'fb-001',
-    user_id: 'student-alex-uuid',
-    user_name: 'Alex Rivera',
-    category: 'Feature Request',
-    rating: 5,
-    title: 'Sound effects on MoveTrainer correct answers',
-    comments: 'Loving the Chessable style Spaced Repetition engine! Audio cues for brilliant moves would be awesome.',
-    upvotes: 14,
-    created_at: new Date(Date.now() - 3600000 * 72).toISOString(),
-  },
-  {
-    id: 'fb-002',
-    user_id: 'coach-magnus-uuid',
-    user_name: 'Magnus Carlsen',
-    category: 'Course Content',
-    rating: 5,
-    title: 'Marketplace public enrollment option',
-    comments: 'Excellent separation between general course learners and dedicated 1-on-1 mentored students.',
-    upvotes: 28,
-    created_at: new Date(Date.now() - 3600000 * 36).toISOString(),
-  },
-  {
-    id: 'fb-003',
     user_id: 'admin-satoalt33-uuid',
     user_name: 'Admin Desk',
     category: 'User Experience',
@@ -106,53 +27,20 @@ export function getChatMessages(userId1, userId2) {
   if (typeof window === 'undefined') return [];
   try {
     const raw = localStorage.getItem(STORAGE_CHAT);
-    const list = raw ? JSON.parse(raw) : SEED_MESSAGES;
-    if (!raw) {
-      localStorage.setItem(STORAGE_CHAT, JSON.stringify(SEED_MESSAGES));
-    }
+    let list = raw ? JSON.parse(raw) : [];
+    list = list.filter(
+      (m) =>
+        !REMOVED_SEED_IDS.has(m.sender_id) &&
+        !REMOVED_SEED_IDS.has(m.receiver_id)
+    );
+    localStorage.setItem(STORAGE_CHAT, JSON.stringify(list));
     return list.filter(
       (m) =>
         (m.sender_id === userId1 && m.receiver_id === userId2) ||
         (m.sender_id === userId2 && m.receiver_id === userId1)
     ).sort((a, b) => new Date(a.created_at) - new Date(b.created_at));
-  } catch (err) {
-    return [];
-  }
-}
-
-export function getAllChatMessages() {
-  if (typeof window === 'undefined') return [];
-  try {
-    const raw = localStorage.getItem(STORAGE_CHAT);
-    return raw ? JSON.parse(raw) : SEED_MESSAGES;
   } catch {
     return [];
-  }
-}
-
-export function getUnreadMessageCount(userId) {
-  if (!userId) return 0;
-  return getAllChatMessages().filter((m) => m.receiver_id === userId && !m.is_read).length;
-}
-
-export function markMessagesRead(userId, contactId) {
-  if (typeof window === 'undefined' || !userId || !contactId) return;
-  try {
-    const raw = localStorage.getItem(STORAGE_CHAT);
-    if (!raw) return;
-    const list = JSON.parse(raw);
-    let changed = false;
-    const next = list.map((m) => {
-      if (m.receiver_id === userId && m.sender_id === contactId && !m.is_read) {
-        changed = true;
-        return { ...m, is_read: true };
-      }
-      return m;
-    });
-    if (changed) localStorage.setItem(STORAGE_CHAT, JSON.stringify(next));
-    window.dispatchEvent(new Event('chesslogs-chat-updated'));
-  } catch {
-    // Ignore corrupt/unavailable storage; the caller refreshes from storage.
   }
 }
 
@@ -209,15 +97,18 @@ export function getSupportTickets(userId = null) {
   if (typeof window === 'undefined') return [];
   try {
     const raw = localStorage.getItem(STORAGE_SUPPORT);
-    const list = raw ? JSON.parse(raw) : SEED_TICKETS;
-    if (!raw) {
-      localStorage.setItem(STORAGE_SUPPORT, JSON.stringify(SEED_TICKETS));
-    }
+    let list = raw ? JSON.parse(raw) : [];
+    list = list.filter(
+      (t) =>
+        !REMOVED_SEED_IDS.has(t.user_id) &&
+        !REMOVED_SEED_EMAILS.has(t.user_email?.toLowerCase())
+    );
+    localStorage.setItem(STORAGE_SUPPORT, JSON.stringify(list));
     if (userId) {
       return list.filter((t) => t.user_id === userId);
     }
     return list;
-  } catch (err) {
+  } catch {
     return [];
   }
 }

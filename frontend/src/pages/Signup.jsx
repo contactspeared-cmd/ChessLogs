@@ -2,18 +2,8 @@ import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { ChessKnightIcon } from '../components/ChessIcons';
-import {
-  UserPlus,
-  AlertCircle,
-  CheckCircle2,
-  Eye,
-  EyeOff,
-  User,
-  Calendar,
-  Mail,
-  Lock,
-  GraduationCap,
-} from 'lucide-react';
+import { StudyBoard } from './Landing';
+import { AlertCircle, CheckCircle2 } from 'lucide-react';
 
 const MONTHS = [
   { value: '01', label: 'January' },
@@ -143,238 +133,244 @@ export default function Signup() {
   };
 
   return (
-    <div className="min-h-[90vh] flex items-center justify-center px-4 py-12 bg-slate-950">
-      <div className="w-full max-w-xl bg-slate-900 border border-slate-800 rounded-3xl p-8 shadow-xl space-y-6">
-        <div className="text-center space-y-2">
-          <Link to="/" className="inline-block">
-            <div className="w-12 h-12 rounded-2xl bg-emerald-600 flex items-center justify-center mx-auto text-white shadow-md shadow-emerald-600/20">
-              <ChessKnightIcon className="w-7 h-7" />
-            </div>
-          </Link>
-          <h1 className="text-2xl font-black tracking-tight text-white">Create Your ChessLogs Account</h1>
-          <p className="text-xs text-slate-400">
-            Join the community of students and coaches studying with Spaced Repetition
-          </p>
+    <div className="auth">
+      <div className="auth-form" style={{ width: 'min(480px, calc(100% - 48px))' }}>
+        <Link to="/" className="wordmark">
+          <span className="logo">
+            <ChessKnightIcon className="w-5 h-5" />
+          </span>
+          <span>ChessLogs</span>
+        </Link>
+
+        <div className="page-heading">
+          <div className="eyebrow">YOUR STUDY ROOM</div>
+          <h1 style={{ fontFamily: 'Fraunces, Georgia, serif', fontWeight: 500 }}>
+            Create your account
+          </h1>
+          <p>Start building a better chess practice.</p>
         </div>
 
         {error && (
-          <div className="p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-300 text-xs flex items-start gap-2.5">
-            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-rose-600" />
+          <div
+            className="notice flex items-start gap-2.5 text-xs"
+            role="alert"
+            style={{ border: '1px solid #dc2626', color: '#dc2626', background: 'rgba(220, 38, 38, 0.08)' }}
+          >
+            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
             <span className="leading-relaxed">{error}</span>
           </div>
         )}
 
         {successMessage && (
-          <div className="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-300 text-xs flex items-start gap-2.5">
-            <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5 text-emerald-600" />
+          <div className="notice flex items-start gap-2.5 text-xs" role="status">
+            <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" style={{ color: 'var(--primary)' }} />
             <span className="leading-relaxed">{successMessage}</span>
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div className="space-y-2">
-            <label className="block text-xs font-bold uppercase tracking-wider text-slate-400">
-              Legal Composite Name
-            </label>
-            <div className="grid grid-cols-12 gap-2.5">
+        <form onSubmit={handleSubmit} className="form">
+          <div className="grid gap-1.5">
+            <span className="font-medium">Legal Name *</span>
+            <div className="grid grid-cols-12 gap-2">
               <div className="col-span-5">
                 <input
                   type="text"
                   placeholder="First Name *"
+                  aria-label="First Name"
                   value={firstName}
                   onChange={(e) => setFirstName(e.target.value)}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500 focus:bg-slate-900"
+                  className="field"
+                  autoComplete="given-name"
                   required
                 />
               </div>
-
               <div className="col-span-2">
                 <input
                   type="text"
                   maxLength={2}
                   placeholder="M.I."
+                  aria-label="Middle Initial"
                   value={middleInitial}
                   onChange={(e) => setMiddleInitial(e.target.value.toUpperCase())}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-2 py-2 text-xs text-white text-center uppercase focus:outline-none focus:border-emerald-500 focus:bg-slate-900"
+                  className="field text-center uppercase"
                 />
               </div>
-
               <div className="col-span-3">
                 <input
                   type="text"
                   placeholder="Last Name *"
+                  aria-label="Last Name"
                   value={lastName}
                   onChange={(e) => setLastName(e.target.value)}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500 focus:bg-slate-900"
+                  className="field"
+                  autoComplete="family-name"
                   required
                 />
               </div>
-
               <div className="col-span-2">
                 <input
                   type="text"
                   placeholder="Suffix"
+                  aria-label="Suffix"
                   value={suffix}
                   onChange={(e) => setSuffix(e.target.value)}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-2 py-2 text-xs text-white text-center focus:outline-none focus:border-emerald-500 focus:bg-slate-900"
+                  className="field text-center"
                 />
               </div>
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div className="sm:col-span-2">
-              <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">
-                Date of Birth *
-              </label>
-              <div className="grid grid-cols-3 gap-2">
-                <select
-                  required
-                  value={dobMonth}
-                  onChange={(e) => handleDobChange(e.target.value, dobDay, dobYear)}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-2.5 py-2 text-xs text-white focus:outline-none focus:border-emerald-500 focus:bg-slate-900"
-                >
-                  <option value="" disabled className="text-slate-500">Month</option>
-                  {MONTHS.map((m) => (
-                    <option key={m.value} value={m.value} className="bg-slate-900 text-white">
-                      {m.label}
-                    </option>
-                  ))}
-                </select>
+          <div className="grid gap-1.5">
+            <span className="font-medium">Date of Birth *</span>
+            <div className="grid grid-cols-3 gap-2">
+              <select
+                required
+                aria-label="Birth Month"
+                value={dobMonth}
+                onChange={(e) => handleDobChange(e.target.value, dobDay, dobYear)}
+                className="field"
+              >
+                <option value="" disabled>
+                  Month
+                </option>
+                {MONTHS.map((m) => (
+                  <option key={m.value} value={m.value}>
+                    {m.label}
+                  </option>
+                ))}
+              </select>
 
-                <select
-                  required
-                  value={dobDay}
-                  onChange={(e) => handleDobChange(dobMonth, e.target.value, dobYear)}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-2.5 py-2 text-xs text-white focus:outline-none focus:border-emerald-500 focus:bg-slate-900"
-                >
-                  <option value="" disabled className="text-slate-500">Day</option>
-                  {Array.from({ length: getDaysInMonth(dobMonth, dobYear) }, (_, i) => {
-                    const dayVal = String(i + 1).padStart(2, '0');
-                    return (
-                      <option key={dayVal} value={dayVal} className="bg-slate-900 text-white">
-                        {i + 1}
-                      </option>
-                    );
-                  })}
-                </select>
-
-                <select
-                  required
-                  value={dobYear}
-                  onChange={(e) => handleDobChange(dobMonth, dobDay, e.target.value)}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-2.5 py-2 text-xs text-white focus:outline-none focus:border-emerald-500 focus:bg-slate-900"
-                >
-                  <option value="" disabled className="text-slate-500">Year</option>
-                  {YEARS.map((y) => (
-                    <option key={y} value={String(y)} className="bg-slate-900 text-white">
-                      {y}
+              <select
+                required
+                aria-label="Birth Day"
+                value={dobDay}
+                onChange={(e) => handleDobChange(dobMonth, e.target.value, dobYear)}
+                className="field"
+              >
+                <option value="" disabled>
+                  Day
+                </option>
+                {Array.from({ length: getDaysInMonth(dobMonth, dobYear) }, (_, i) => {
+                  const dayVal = String(i + 1).padStart(2, '0');
+                  return (
+                    <option key={dayVal} value={dayVal}>
+                      {i + 1}
                     </option>
-                  ))}
-                </select>
-              </div>
+                  );
+                })}
+              </select>
+
+              <select
+                required
+                aria-label="Birth Year"
+                value={dobYear}
+                onChange={(e) => handleDobChange(dobMonth, dobDay, e.target.value)}
+                className="field"
+              >
+                <option value="" disabled>
+                  Year
+                </option>
+                {YEARS.map((y) => (
+                  <option key={y} value={String(y)}>
+                    {y}
+                  </option>
+                ))}
+              </select>
             </div>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">
-                Email Address *
-              </label>
+            <label>
+              Email *
               <input
                 type="email"
                 required
                 placeholder="name@chesslogs.com"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500 focus:bg-slate-900"
+                className="field"
+                autoComplete="email"
               />
-            </div>
+            </label>
 
-            <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">
-                Chess.com Username (Optional)
-              </label>
+            <label>
+              Chess.com Username (Optional)
               <input
                 type="text"
                 placeholder="Chess.com handle"
                 value={chesscomUsername}
                 onChange={(e) => setChesscomUsername(e.target.value)}
-                className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500 focus:bg-slate-900"
+                className="field"
               />
-            </div>
+            </label>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">
-                Password *
-              </label>
-              <div className="relative">
+            <label>
+              Password *
+              <div className="flex gap-2">
                 <input
                   type={showPassword ? 'text' : 'password'}
                   required
-                  placeholder="At least 6 characters"
+                  placeholder="At least 6 chars"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl pl-3 pr-9 py-2 text-xs text-white focus:outline-none focus:border-emerald-500 focus:bg-slate-900"
+                  className="field"
+                  autoComplete="new-password"
                 />
                 <button
                   type="button"
+                  className="btn shrink-0"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-2.5 top-2.5 text-slate-400 hover:text-slate-300"
                 >
-                  {showPassword ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                  {showPassword ? 'Hide' : 'Show'}
                 </button>
               </div>
-            </div>
+            </label>
 
-            <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">
-                Confirm Password *
-              </label>
-              <div className="relative">
+            <label>
+              Confirm Password *
+              <div className="flex gap-2">
                 <input
                   type={showConfirmPassword ? 'text' : 'password'}
                   required
                   placeholder="Re-enter password"
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
-                  className={`w-full bg-slate-950 border rounded-xl pl-3 pr-9 py-2 text-xs text-white focus:outline-none focus:bg-slate-900 ${
+                  className="field"
+                  style={
                     passwordsMismatch
-                      ? 'border-rose-400 focus:border-rose-500'
+                      ? { borderColor: '#dc2626' }
                       : passwordsMatch
-                      ? 'border-emerald-400 focus:border-emerald-500'
-                      : 'border-slate-800 focus:border-emerald-500'
-                  }`}
+                      ? { borderColor: 'var(--primary)' }
+                      : undefined
+                  }
+                  autoComplete="new-password"
                 />
                 <button
                   type="button"
+                  className="btn shrink-0"
                   onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                  className="absolute right-2.5 top-2.5 text-slate-400 hover:text-slate-300"
                 >
-                  {showConfirmPassword ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                  {showConfirmPassword ? 'Hide' : 'Show'}
                 </button>
               </div>
-            </div>
+            </label>
           </div>
 
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm shadow-md shadow-emerald-600/20 transition-all flex items-center justify-center gap-2 disabled:opacity-50 mt-2"
-          >
-            <UserPlus className="w-4 h-4" />
-            <span>{loading ? 'Creating Account...' : 'Complete Registration'}</span>
+          <button type="submit" disabled={loading} className="btn primary">
+            {loading ? 'Creating Account...' : 'Create account'}
           </button>
         </form>
 
-        <p className="text-center text-xs text-slate-400 pt-1">
-          Already registered?{' '}
-          <Link to="/login" className="text-emerald-400 hover:underline font-extrabold">
-            Sign In here
-          </Link>
+        <p className="mt-5">
+          Already have an account? <Link to="/login">Log in</Link>
         </p>
+      </div>
+
+      <div className="auth-visual">
+        <StudyBoard />
+        <h2>Good moves start here.</h2>
       </div>
     </div>
   );

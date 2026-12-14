@@ -118,7 +118,7 @@ function BarChart({ buckets, data, color = '#10b981', height = 150 }) {
   const barW = Math.max(Math.floor((innerW / buckets.length) * 0.55), 6);
 
   return (
-    <svg viewBox={`0 0 ${chartW} ${chartH}`} className="overflow-visible w-full h-auto">
+    <svg viewBox={`0 0 ${chartW} ${chartH}`} width="100%" height="auto" className="overflow-visible">
       {[0, Math.round(maxVal / 2), maxVal].map((tick, i) => {
         const y = padT + innerH - (tick / maxVal) * innerH;
         return (
@@ -128,11 +128,11 @@ function BarChart({ buckets, data, color = '#10b981', height = 150 }) {
               y1={y}
               x2={chartW - padR}
               y2={y}
-              stroke="#334155"
+              stroke="var(--border)"
               strokeWidth="1"
               strokeDasharray="4 2"
             />
-            <text x={padL - 6} y={y + 4} textAnchor="end" fontSize="9" fill="#64748b" className="font-mono">
+            <text x={padL - 6} y={y + 4} textAnchor="end" fontSize="9" fill="var(--secondary)" className="font-mono">
               {tick}
             </text>
           </g>
@@ -150,7 +150,7 @@ function BarChart({ buckets, data, color = '#10b981', height = 150 }) {
               y={y}
               width={barW}
               height={Math.max(bH, 2)}
-              fill={val > 0 ? color : '#1e293b'}
+              fill={val > 0 ? color : 'var(--surface)'}
               rx="3"
               className="transition-all duration-300 hover:opacity-80"
             />
@@ -160,7 +160,7 @@ function BarChart({ buckets, data, color = '#10b981', height = 150 }) {
               y={chartH - 8}
               textAnchor="middle"
               fontSize="9"
-              fill="#64748b"
+              fill="var(--secondary)"
               className="font-mono select-none"
             >
               {buckets[i]}
@@ -194,7 +194,7 @@ function DonutChart({ wins = 0, draws = 0, losses = 0, size = 150 }) {
     <div className="flex flex-col sm:flex-row items-center gap-6 justify-center">
       <div className="relative">
         <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="rotate-[-90deg]">
-          <circle cx={cx} cy={cy} r={r} fill="none" stroke="#1e293b" strokeWidth="16" />
+          <circle cx={cx} cy={cy} r={r} fill="none" stroke="var(--surface)" strokeWidth="16" />
           {total > 0 && (
             <>
               <circle
@@ -231,32 +231,32 @@ function DonutChart({ wins = 0, draws = 0, losses = 0, size = 150 }) {
           )}
         </svg>
         <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-          <span className="text-xl font-black text-white">{total ? `${Math.round(winPct)}%` : '0%'}</span>
-          <span className="text-[10px] uppercase font-bold text-slate-400">Win Rate</span>
+          <span className="text-xl font-bold text-[var(--text)]">{total ? `${Math.round(winPct)}%` : '0%'}</span>
+          <span className="text-[10px] uppercase font-bold text-[var(--secondary)]">Win Rate</span>
         </div>
       </div>
 
       <div className="space-y-2 text-xs">
         <div className="flex items-center gap-2.5">
-          <span className="w-3 h-3 rounded-md bg-emerald-500 shadow-sm shadow-emerald-500/20" />
-          <span className="text-slate-300 font-semibold">Wins</span>
-          <span className="text-white font-mono font-bold ml-auto">{wins}</span>
-          <span className="text-slate-400 font-mono text-[11px]">({Math.round(winPct)}%)</span>
+          <span className="w-3 h-3 rounded-md bg-emerald-500" />
+          <span className="text-[var(--secondary)] font-semibold">Wins</span>
+          <span className="text-[var(--text)] font-mono font-bold ml-auto">{wins}</span>
+          <span className="text-[var(--secondary)] font-mono text-[11px]">({Math.round(winPct)}%)</span>
         </div>
         <div className="flex items-center gap-2.5">
-          <span className="w-3 h-3 rounded-md bg-amber-500 shadow-sm shadow-amber-500/20" />
-          <span className="text-slate-300 font-semibold">Draws</span>
-          <span className="text-white font-mono font-bold ml-auto">{draws}</span>
-          <span className="text-slate-400 font-mono text-[11px]">({Math.round(drawPct)}%)</span>
+          <span className="w-3 h-3 rounded-md bg-amber-500" />
+          <span className="text-[var(--secondary)] font-semibold">Draws</span>
+          <span className="text-[var(--text)] font-mono font-bold ml-auto">{draws}</span>
+          <span className="text-[var(--secondary)] font-mono text-[11px]">({Math.round(drawPct)}%)</span>
         </div>
         <div className="flex items-center gap-2.5">
-          <span className="w-3 h-3 rounded-md bg-rose-500 shadow-sm shadow-rose-500/20" />
-          <span className="text-slate-300 font-semibold">Losses</span>
-          <span className="text-white font-mono font-bold ml-auto">{losses}</span>
-          <span className="text-slate-400 font-mono text-[11px]">({Math.round(lossPct)}%)</span>
+          <span className="w-3 h-3 rounded-md bg-rose-500" />
+          <span className="text-[var(--secondary)] font-semibold">Losses</span>
+          <span className="text-[var(--text)] font-mono font-bold ml-auto">{losses}</span>
+          <span className="text-[var(--secondary)] font-mono text-[11px]">({Math.round(lossPct)}%)</span>
         </div>
-        <div className="pt-1.5 border-t border-slate-800 text-[11px] text-slate-400">
-          Total recorded matches: <strong className="text-white">{total}</strong>
+        <div className="pt-1.5 border-t border-[var(--border)] text-[11px] text-[var(--secondary)]">
+          Total recorded matches: <strong className="text-[var(--text)]">{total}</strong>
         </div>
       </div>
     </div>
@@ -320,7 +320,7 @@ function LineChart({
   const ticks = [0, 0.33, 0.66, 1].map((f) => Math.round(effectiveMin + f * range));
 
   return (
-    <svg viewBox={`0 0 ${chartW} ${chartH}`} className="overflow-visible w-full h-auto">
+    <svg viewBox={`0 0 ${chartW} ${chartH}`} width="100%" height="auto" className="overflow-visible">
       <defs>
         <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0%" stopColor={color} stopOpacity="0.35" />
@@ -337,11 +337,11 @@ function LineChart({
               y1={y}
               x2={chartW - padR}
               y2={y}
-              stroke="#334155"
+              stroke="var(--border)"
               strokeWidth="1"
               strokeDasharray="4 2"
             />
-            <text x={padL - 6} y={y + 3.5} textAnchor="end" fontSize="9" fill="#64748b" className="font-mono">
+            <text x={padL - 6} y={y + 3.5} textAnchor="end" fontSize="9" fill="var(--secondary)" className="font-mono">
               {tickVal}
               {unit === '%' ? '%' : ''}
             </text>
@@ -366,7 +366,7 @@ function LineChart({
         validData.map((v, i) =>
           v !== null ? (
             <g key={i} className="group cursor-pointer">
-              <circle cx={toX(i)} cy={toY(v)} r="3.5" fill={color} stroke="#0f172a" strokeWidth="1.5" />
+              <circle cx={toX(i)} cy={toY(v)} r="3.5" fill={color} stroke="var(--raised)" strokeWidth="1.5" />
               <title>{`${buckets[i]}: ${v.toFixed(1)}${unit}`}</title>
             </g>
           ) : null
@@ -379,7 +379,7 @@ function LineChart({
           y={chartH - 8}
           textAnchor="middle"
           fontSize="9"
-          fill="#64748b"
+          fill="var(--secondary)"
           className="font-mono select-none"
         >
           {b}
@@ -415,14 +415,14 @@ function EloDistribution({ students = [] }) {
         return (
           <div key={b.label} className="space-y-1">
             <div className="flex justify-between text-xs">
-              <span className="text-slate-300 font-semibold">{b.label}</span>
-              <span className="text-emerald-400 font-mono font-bold">
+              <span className="text-[var(--text)] font-semibold">{b.label}</span>
+              <span className="text-[var(--primary)] font-mono font-bold">
                 {c} {c === 1 ? 'player' : 'players'}
               </span>
             </div>
-            <div className="w-full bg-slate-800 h-2.5 rounded-full overflow-hidden">
+            <div className="w-full bg-[var(--surface)] border border-[var(--border)] h-2.5 rounded-full overflow-hidden">
               <div
-                className="bg-emerald-500 h-full rounded-full transition-all duration-300 shadow-sm shadow-emerald-500/20"
+                className="bg-[var(--primary)] h-full rounded-full transition-all duration-300"
                 style={{ width: `${barPct}%` }}
               />
             </div>
@@ -469,32 +469,32 @@ function OpeningsTable({ games = [], accent = 'emerald' }) {
     <div className="overflow-x-auto">
       <table className="w-full text-left text-xs">
         <thead>
-          <tr className="border-b border-slate-800 text-slate-400 uppercase font-bold text-[10px] tracking-wider">
+          <tr className="border-b border-[var(--border)] text-[var(--secondary)] uppercase font-bold text-[10px] tracking-wider">
             <th className="pb-2.5">Opening Repertoire</th>
             <th className="pb-2.5 text-center">Games</th>
             <th className="pb-2.5 text-center">Win Rate</th>
             <th className="pb-2.5 text-right">Avg Accuracy</th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-slate-800/60 font-medium text-slate-200">
+        <tbody className="divide-y divide-[var(--border)] font-medium text-[var(--text)]">
           {stats.map((row) => (
-            <tr key={row.name} className="hover:bg-slate-800/40 transition-colors">
-              <td className="py-2.5 font-bold text-white max-w-[180px] truncate">{row.name}</td>
-              <td className="py-2.5 text-center font-mono text-slate-300">{row.games}</td>
+            <tr key={row.name} className="hover:bg-[var(--surface)] transition-colors">
+              <td className="py-2.5 font-bold text-[var(--text)] max-w-[180px] truncate">{row.name}</td>
+              <td className="py-2.5 text-center font-mono text-[var(--secondary)]">{row.games}</td>
               <td className="py-2.5 text-center">
                 <span
-                  className={`inline-block px-2 py-0.5 rounded-md font-mono font-bold text-[11px] ${
+                  className={`pill text-[11px] font-mono font-bold border ${
                     row.winRate >= 55
-                      ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
+                      ? 'bg-[var(--subtle)] text-[var(--primary)] border-[var(--border)]'
                       : row.winRate >= 45
-                      ? 'bg-amber-500/10 text-amber-400 border border-amber-500/20'
-                      : 'bg-rose-500/10 text-rose-400 border border-rose-500/20'
+                      ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/25'
+                      : 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/25'
                   }`}
                 >
                   {row.winRate}%
                 </span>
               </td>
-              <td className="py-2.5 text-right font-mono font-bold text-cyan-400">
+              <td className="py-2.5 text-right font-mono font-bold text-[var(--primary)]">
                 {row.avgAcc ? `${row.avgAcc}%` : '—'}
               </td>
             </tr>
@@ -507,10 +507,10 @@ function OpeningsTable({ games = [], accent = 'emerald' }) {
 
 function Section({ title, icon: Icon, children }) {
   return (
-    <div className="bg-slate-900 border border-slate-800 rounded-3xl p-5 sm:p-6 shadow-xl space-y-4">
+    <div className="card card-body space-y-4">
       {title && (
-        <div className="flex items-center gap-2.5 text-sm font-bold text-white border-b border-slate-800/80 pb-3">
-          {Icon && <Icon className="w-4 h-4 text-emerald-400 shrink-0" />}
+        <div className="flex items-center gap-2.5 text-sm font-bold text-[var(--text)] border-b border-[var(--border)] pb-3">
+          {Icon && <Icon className="w-4 h-4 text-[var(--primary)] shrink-0" />}
           <span>{title}</span>
         </div>
       )}
@@ -521,30 +521,30 @@ function Section({ title, icon: Icon, children }) {
 
 function KpiCard({ icon: Icon, label, value, subtext = '', accent = 'emerald' }) {
   const accentColor =
-    accent === 'purple' ? 'text-purple-400 bg-purple-500/10 border-purple-500/20' :
-    accent === 'amber' ? 'text-amber-400 bg-amber-500/10 border-amber-500/20' :
-    'text-emerald-400 bg-emerald-500/10 border-emerald-500/20';
+    accent === 'purple' ? 'text-violet-600 dark:text-violet-400 bg-violet-500/10 border-violet-500/25' :
+    accent === 'amber' ? 'text-amber-600 dark:text-amber-400 bg-amber-500/10 border-amber-500/25' :
+    'text-[var(--primary)] bg-[var(--subtle)] border-[var(--border)]';
 
   return (
-    <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-lg space-y-2">
-      <div className="flex items-center justify-between">
-        <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 truncate">{label}</span>
+    <div className="card p-4 space-y-2">
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--secondary)] truncate">{label}</span>
         {Icon && (
-          <div className={`p-1.5 rounded-xl border ${accentColor}`}>
+          <div className={`tile w-8 h-8 border ${accentColor}`}>
             <Icon className="w-4 h-4" />
           </div>
         )}
       </div>
-      <div className="text-2xl font-black text-white tracking-tight">{value}</div>
-      {subtext && <p className="text-[10px] text-slate-400 truncate">{subtext}</p>}
+      <div className="text-2xl font-bold text-[var(--text)] tracking-tight">{value}</div>
+      {subtext && <p className="text-[10px] text-[var(--secondary)] truncate">{subtext}</p>}
     </div>
   );
 }
 
 function EmptyState({ message = 'No data available for this selection.' }) {
   return (
-    <div className="py-8 text-center text-slate-500 text-xs flex flex-col items-center justify-center gap-2">
-      <BarChart2 className="w-8 h-8 opacity-40 text-slate-400" />
+    <div className="empty text-[var(--secondary)] text-xs">
+      <BarChart2 className="w-8 h-8 opacity-40" />
       <span>{message}</span>
     </div>
   );
@@ -720,31 +720,26 @@ export default function StatisticsPanel({
     ? 'amber'
     : 'emerald';
 
-  const activePill =
-    accentTheme === 'purple'
-      ? 'bg-purple-600 text-white shadow-lg shadow-purple-600/30'
-      : accentTheme === 'amber'
-      ? 'bg-amber-600 text-white shadow-lg shadow-amber-600/30'
-      : 'bg-emerald-600 text-white shadow-lg shadow-emerald-600/30';
+  const activePill = 'bg-[var(--primary)] text-[var(--on)]';
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-slate-900 border border-slate-800 rounded-3xl p-5 shadow-xl">
+      <div className="card card-body flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           <div
-            className={`w-10 h-10 rounded-2xl flex items-center justify-center ${
+            className={`tile w-10 h-10 border ${
               accentTheme === 'purple'
-                ? 'bg-purple-500/10 text-purple-400 border border-purple-500/20'
+                ? 'bg-violet-500/10 text-violet-600 dark:text-violet-400 border-violet-500/25'
                 : accentTheme === 'amber'
-                ? 'bg-amber-500/10 text-amber-400 border border-amber-500/20'
-                : 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20'
+                ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/25'
+                : 'bg-[var(--subtle)] text-[var(--primary)] border-[var(--border)]'
             }`}
           >
             <TrendingUp className="w-5 h-5" />
           </div>
           <div>
-            <div className="flex items-center gap-2">
-              <h2 className="text-base font-extrabold text-white">
+            <div className="flex items-center gap-2 flex-wrap">
+              <h2 className="text-base font-bold text-[var(--text)]">
                 {isAdmin
                   ? 'Platform-Wide Telemetry & KPIs'
                   : isCoach && coachSubMode === 'cohort'
@@ -754,18 +749,18 @@ export default function StatisticsPanel({
                   : 'Personal Learning Analytics & Trends'}
               </h2>
               <span
-                className={`text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full border ${
+                className={`pill text-[10px] font-bold uppercase tracking-wider border ${
                   accentTheme === 'purple'
-                    ? 'bg-purple-500/10 text-purple-400 border-purple-500/20'
+                    ? 'bg-violet-500/10 text-violet-600 dark:text-violet-400 border-violet-500/25'
                     : accentTheme === 'amber'
-                    ? 'bg-amber-500/10 text-amber-400 border-amber-500/20'
-                    : 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
+                    ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/25'
+                    : 'bg-[var(--subtle)] text-[var(--primary)] border-[var(--border)]'
                 }`}
               >
                 {isAdmin ? 'Admin Console' : isCoach && coachSubMode === 'cohort' ? 'Coach Studio' : 'Learner Track'}
               </span>
             </div>
-            <p className="text-xs text-slate-400">
+            <p className="text-xs text-[var(--secondary)]">
               {isAdmin
                 ? 'Tracking all users, courses, engine accuracy, and platform growth.'
                 : isCoach && coachSubMode === 'cohort'
@@ -777,14 +772,14 @@ export default function StatisticsPanel({
 
         <div className="flex flex-wrap items-center gap-2">
           {isCoach && (
-            <div className="p-1 bg-slate-950 border border-slate-800 rounded-2xl flex gap-1">
+            <div className="p-1 bg-[var(--surface)] border border-[var(--border)] rounded-xl flex gap-1">
               <button
                 type="button"
                 onClick={() => setCoachSubMode('cohort')}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
                   coachSubMode === 'cohort'
-                    ? 'bg-amber-600 text-white shadow-md'
-                    : 'text-slate-400 hover:text-white'
+                    ? 'bg-[var(--primary)] text-[var(--on)]'
+                    : 'text-[var(--secondary)] hover:text-[var(--text)]'
                 }`}
               >
                 Student Cohort
@@ -792,10 +787,10 @@ export default function StatisticsPanel({
               <button
                 type="button"
                 onClick={() => setCoachSubMode('personal')}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
                   coachSubMode === 'personal'
-                    ? 'bg-emerald-600 text-white shadow-md'
-                    : 'text-slate-400 hover:text-white'
+                    ? 'bg-[var(--primary)] text-[var(--on)]'
+                    : 'text-[var(--secondary)] hover:text-[var(--text)]'
                 }`}
               >
                 My Personal Progress
@@ -803,14 +798,14 @@ export default function StatisticsPanel({
             </div>
           )}
 
-          <div className="p-1 bg-slate-950 border border-slate-800 rounded-2xl flex gap-1">
+          <div className="p-1 bg-[var(--surface)] border border-[var(--border)] rounded-xl flex gap-1">
             {PERIODS.map(({ key, label }) => (
               <button
                 key={key}
                 type="button"
                 onClick={() => setPeriod(key)}
-                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
-                  period === key ? activePill : 'text-slate-400 hover:text-white'
+                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+                  period === key ? activePill : 'text-[var(--secondary)] hover:text-[var(--text)]'
                 }`}
               >
                 {label}
@@ -1038,7 +1033,7 @@ export default function StatisticsPanel({
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead>
-                <tr className="border-b border-slate-800 text-slate-400 uppercase font-bold text-[10px] tracking-wider">
+                <tr className="border-b border-[var(--border)] text-[var(--secondary)] uppercase font-bold text-[10px] tracking-wider">
                   <th className="pb-3">Student Name</th>
                   <th className="pb-3 text-center">Elo Rating</th>
                   <th className="pb-3 text-center">Games</th>
@@ -1046,7 +1041,7 @@ export default function StatisticsPanel({
                   <th className="pb-3 text-right">Courses Enrolled</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-800 font-medium text-slate-300">
+              <tbody className="divide-y divide-[var(--border)] font-medium text-[var(--text)]">
                 {students.map((std) => {
                   const stdGames = std.games || [];
                   const accs = stdGames
@@ -1055,30 +1050,30 @@ export default function StatisticsPanel({
                   const studentAcc = accs.length ? Math.round(avg(accs)) : null;
 
                   return (
-                    <tr key={std.id} className="hover:bg-slate-800/40 transition-colors">
-                      <td className="py-3 font-bold text-white flex items-center gap-2.5">
+                    <tr key={std.id} className="hover:bg-[var(--surface)] transition-colors">
+                      <td className="py-3 font-bold text-[var(--text)] flex items-center gap-2.5">
                         <img
                           src={
                             std.avatar_url ||
                             'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100&auto=format&fit=crop&q=80'
                           }
                           alt={std.display_name}
-                          className="w-7 h-7 rounded-full object-cover border border-slate-700"
+                          className="w-7 h-7 rounded-full object-cover border border-[var(--border)]"
                         />
                         <span>{std.display_name || 'Student'}</span>
                       </td>
-                      <td className="py-3 text-center font-mono font-bold text-amber-400">
+                      <td className="py-3 text-center font-mono font-bold text-amber-600 dark:text-amber-400">
                         {std.current_elo || 1200} Elo
                       </td>
                       <td className="py-3 text-center font-mono">{stdGames.length}</td>
                       <td className="py-3 text-center">
                         {studentAcc ? (
-                          <span className="font-mono font-bold text-cyan-400">{studentAcc}%</span>
+                          <span className="font-mono font-bold text-[var(--primary)]">{studentAcc}%</span>
                         ) : (
-                          <span className="text-slate-500">—</span>
+                          <span className="text-[var(--secondary)]">—</span>
                         )}
                       </td>
-                      <td className="py-3 text-right font-mono text-slate-400">
+                      <td className="py-3 text-right font-mono text-[var(--secondary)]">
                         {(std.assignments || []).length} assigned
                       </td>
                     </tr>

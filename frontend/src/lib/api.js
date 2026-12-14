@@ -63,6 +63,24 @@ export async function apiRequest(endpoint, options = {}) {
   return data;
 }
 
+/**
+ * True when a failed API call should fall back to the local demo store:
+ * the backend is missing, unreachable, or erroring - never for a real
+ * client error such as 401/403/409.
+ */
+export function shouldUseLocal(err) {
+  if (!err) return true;
+  const status = err.status ?? 0;
+  return (
+    status === 0 ||
+    status === 404 ||
+    status === 405 ||
+    status >= 500 ||
+    Boolean(err.isNetworkError) ||
+    Boolean(err.isBackendUnavailable)
+  );
+}
+
 export async function checkBackendHealth() {
   try {
     const base = getApiBase();

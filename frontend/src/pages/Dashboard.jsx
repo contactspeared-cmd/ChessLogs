@@ -82,66 +82,51 @@ export default function Dashboard() {
   const studentSide = isMyWhite ? 'White' : isMyBlack ? 'Black' : null;
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+    <div className="space-y-8">
       {isCoach && (
-        <div className="bg-amber-500/10 border border-amber-500/20 rounded-2xl p-4 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-2.5 text-xs text-amber-300 font-semibold">
-            <GraduationCap className="w-4 h-4 text-amber-400 shrink-0" />
+        <div className="notice flex items-center justify-between gap-4 flex-wrap">
+          <div className="flex items-center gap-2.5 text-sm font-medium" style={{ color: 'var(--text)' }}>
+            <GraduationCap className="w-4 h-4 shrink-0" style={{ color: 'var(--primary)' }} />
             <span>
               You are a certified coach. This is your personal student learning portal.
             </span>
           </div>
-          <Link
-            to="/coach"
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold transition-all shrink-0"
-          >
+          <Link to="/coach" className="btn primary text-xs">
             <span>Switch to Coaching Mode</span>
             <ArrowRight className="w-3.5 h-3.5" />
           </Link>
         </div>
       )}
 
-      <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-6">
-        <div className="space-y-2">
-          <div className="flex items-center gap-2">
-            <span className="text-[10px] uppercase font-bold tracking-wider px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-              MoveTrainer Daily Study
-            </span>
+      <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
+        <div className="page-heading !mb-0">
+          <div className="eyebrow">
+            <span className="dot" />
+            <span>YOUR STUDY ROOM</span>
             {profile?.chesscom_username && (
-              <span className="text-xs text-slate-400 font-mono">
-                @{profile.chesscom_username}
+              <span className="font-mono text-xs normal-case tracking-normal" style={{ color: 'var(--secondary)' }}>
+                · @{profile.chesscom_username}
               </span>
             )}
           </div>
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
-            Welcome back, {profile?.display_name || 'Champion'}!
-          </h1>
-          <p className="text-xs sm:text-sm text-slate-400 max-w-xl leading-relaxed">
+          <h1>Welcome back, {profile?.display_name || 'Champion'}.</h1>
+          <p className="max-w-xl">
             Strengthen your memory with MoveTrainer spaced repetition, evaluate your moves with Stockfish 18 NNUE, and explore the curriculum catalog.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
-          <Link
-            to="/marketplace"
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-md shadow-emerald-600/20 transition-all"
-          >
+        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          <Link to="/marketplace" className="btn primary text-xs">
             <ShoppingBag className="w-4 h-4" />
             <span>Browse Marketplace</span>
           </Link>
-          <Link
-            to="/analysis"
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold transition-all"
-          >
-            <Crosshair className="w-4 h-4 text-emerald-400" />
+          <Link to="/analysis" className="btn text-xs">
+            <Crosshair className="w-4 h-4" style={{ color: 'var(--primary)' }} />
             <span>Analysis Board</span>
           </Link>
           {isCoach && (
-            <Link
-              to="/messages"
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold transition-all"
-            >
-              <MessageSquare className="w-4 h-4 text-amber-400" />
+            <Link to="/messages" className="btn text-xs">
+              <MessageSquare className="w-4 h-4" style={{ color: 'var(--primary)' }} />
               <span>Messages</span>
             </Link>
           )}
@@ -149,60 +134,60 @@ export default function Dashboard() {
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-sm space-y-1">
-          <div className="flex items-center justify-between text-slate-400 text-xs font-bold uppercase tracking-wider">
+        <article className="card card-body space-y-1.5">
+          <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-wider" style={{ color: 'var(--secondary)' }}>
             <span>Chess.com Rating</span>
-            <Trophy className="w-4 h-4 text-amber-500" />
+            <Trophy className="w-4 h-4" style={{ color: 'var(--primary)' }} />
           </div>
-          <div className="text-2xl font-black text-white">
+          <div className="text-2xl font-bold" style={{ color: 'var(--text)' }}>
             {chessStats?.chess_rapid?.last?.rating || profile?.current_elo || '1200'} Elo
           </div>
-          <p className="text-[11px] text-slate-400">
+          <p className="text-xs">
             {chessStats?.chess_rapid?.best?.rating ? `Peak: ${chessStats.chess_rapid.best.rating}` : 'Rapid Rating'}
           </p>
-        </div>
+        </article>
 
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-sm space-y-1">
-          <div className="flex items-center justify-between text-slate-400 text-xs font-bold uppercase tracking-wider">
+        <article className="card card-body space-y-1.5">
+          <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-wider" style={{ color: 'var(--secondary)' }}>
             <span>Synced Matches</span>
-            <Database className="w-4 h-4 text-emerald-400" />
+            <Database className="w-4 h-4" style={{ color: 'var(--primary)' }} />
           </div>
-          <div className="text-2xl font-black text-white">{totalGames}</div>
-          <p className="text-[11px] text-emerald-400 font-semibold">
+          <div className="text-2xl font-bold" style={{ color: 'var(--text)' }}>{totalGames}</div>
+          <p className="text-xs font-medium" style={{ color: 'var(--primary)' }}>
             {winRate}% Win Rate ({wins}W / {losses}L / {draws}D)
           </p>
-        </div>
+        </article>
 
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-sm space-y-1">
-          <div className="flex items-center justify-between text-slate-400 text-xs font-bold uppercase tracking-wider">
+        <article className="card card-body space-y-1.5">
+          <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-wider" style={{ color: 'var(--secondary)' }}>
             <span>Engine Accuracy</span>
-            <Zap className="w-4 h-4 text-cyan-400" />
+            <Zap className="w-4 h-4" style={{ color: 'var(--primary)' }} />
           </div>
-          <div className="text-2xl font-black text-white">
+          <div className="text-2xl font-bold" style={{ color: 'var(--text)' }}>
             {averageAccuracy ? `${averageAccuracy}%` : '—'}
           </div>
-          <p className="text-[11px] text-slate-400">Stockfish 18 NNUE Review</p>
-        </div>
+          <p className="text-xs">Stockfish 18 NNUE Review</p>
+        </article>
 
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-sm space-y-1">
-          <div className="flex items-center justify-between text-slate-400 text-xs font-bold uppercase tracking-wider">
+        <article className="card card-body space-y-1.5">
+          <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-wider" style={{ color: 'var(--secondary)' }}>
             <span>Active Courses</span>
-            <BookOpen className="w-4 h-4 text-purple-400" />
+            <BookOpen className="w-4 h-4" style={{ color: 'var(--primary)' }} />
           </div>
-          <div className="text-2xl font-black text-white">{courses.length}</div>
-          <p className="text-[11px] text-purple-400 font-semibold">MoveTrainer Enrolled</p>
-        </div>
+          <div className="text-2xl font-bold" style={{ color: 'var(--text)' }}>{courses.length}</div>
+          <p className="text-xs font-medium" style={{ color: 'var(--primary)' }}>
+            MoveTrainer Enrolled
+          </p>
+        </article>
       </div>
 
-      <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-7 shadow-lg relative overflow-hidden">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-5 border-b border-slate-800">
+      <section className="card card-body space-y-5">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4" style={{ borderBottom: '1px solid var(--border)' }}>
           <div className="space-y-1">
-            <div className="flex items-center gap-2">
-              <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                Latest Match Review
-              </span>
+            <div className="flex items-center gap-2.5 flex-wrap">
+              <span className="eyebrow text-xs">LATEST MATCH REVIEW</span>
               {latestGame?.played_at && (
-                <span className="text-xs text-slate-400 flex items-center gap-1 font-mono">
+                <span className="text-xs flex items-center gap-1 font-mono" style={{ color: 'var(--secondary)' }}>
                   <Clock className="w-3.5 h-3.5" />
                   {new Date(latestGame.played_at).toLocaleDateString(undefined, {
                     month: 'short',
@@ -212,29 +197,26 @@ export default function Dashboard() {
                 </span>
               )}
             </div>
-            <h2 className="text-xl font-extrabold text-white flex items-center gap-2">
-              <Crosshair className="w-5 h-5 text-emerald-400" />
+            <h2 className="flex items-center gap-2">
+              <Crosshair className="w-5 h-5" style={{ color: 'var(--primary)' }} />
               <span>Review Your Last Game</span>
             </h2>
-            <p className="text-xs text-slate-400">
+            <p className="text-sm">
               Deep engine analysis and tactical move classifications powered by Stockfish 18 NNUE.
             </p>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-2 shrink-0 flex-wrap">
             {latestGame && (
               <button
                 onClick={() => navigate(`/analysis?gameId=${latestGame.id}`)}
-                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-md shadow-emerald-600/20 transition-all hover:scale-[1.02]"
+                className="btn primary text-xs"
               >
                 <Sparkles className="w-4 h-4" />
                 <span>{latestGame.review ? 'View Last Game Analysis' : 'Start Instant Game Review'}</span>
               </button>
             )}
-            <Link
-              to="/games"
-              className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold transition-all"
-            >
+            <Link to="/games" className="btn text-xs">
               <span>All Matches</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </Link>
@@ -242,21 +224,22 @@ export default function Dashboard() {
         </div>
 
         {latestGame ? (
-          <div className="mt-5 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
             <div className="lg:col-span-7 space-y-4">
-              <div className="flex flex-wrap items-center gap-3">
-                <span className="px-2.5 py-1 rounded-lg bg-slate-950 border border-slate-800 font-mono text-xs font-bold uppercase text-slate-300">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <span className="pill uppercase font-mono">
                   {latestGame.time_class || 'Standard'}
                 </span>
                 {latestGame.result && (
                   <span
-                    className={`px-2.5 py-1 rounded-lg text-xs font-bold uppercase tracking-wider border ${
+                    className="pill uppercase"
+                    style={
                       latestGame.result === 'win'
-                        ? 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20'
+                        ? { background: 'var(--subtle)', color: 'var(--primary)' }
                         : latestGame.result === 'loss'
-                        ? 'bg-rose-500/10 text-rose-400 border-rose-500/20'
-                        : 'bg-amber-500/10 text-amber-400 border-amber-500/20'
-                    }`}
+                        ? { background: 'rgba(185, 28, 28, 0.12)', color: 'color-mix(in srgb, #dc2626 80%, var(--text))' }
+                        : { background: 'var(--surface)', color: 'var(--secondary)' }
+                    }
                   >
                     {latestGame.result === 'win'
                       ? 'Victory'
@@ -266,38 +249,41 @@ export default function Dashboard() {
                   </span>
                 )}
                 {studentSide && (
-                  <span className="text-xs text-slate-400 font-medium">
-                    You played as <strong className="text-white capitalize">{studentSide}</strong>
+                  <span className="text-xs" style={{ color: 'var(--secondary)' }}>
+                    You played as <strong style={{ color: 'var(--text)' }}>{studentSide}</strong>
                   </span>
                 )}
               </div>
 
-              <div className="bg-slate-950 p-4 rounded-2xl border border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div
+                className="p-4 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                style={{ background: 'var(--surface)', border: '1px solid var(--border)' }}
+              >
                 <div className="space-y-1">
-                  <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                  <div className="text-[11px] font-semibold uppercase tracking-wider" style={{ color: 'var(--secondary)' }}>
                     White Player
                   </div>
-                  <div className="font-extrabold text-sm text-white flex items-center gap-2">
-                    <span className="w-2.5 h-2.5 rounded-full bg-white border border-slate-300 inline-block" />
+                  <div className="font-semibold text-sm flex items-center gap-2" style={{ color: 'var(--text)' }}>
+                    <span className="w-2.5 h-2.5 rounded-full bg-white border border-neutral-400 inline-block shrink-0" />
                     <span>{latestGame.white_username || 'White'}</span>
-                    <span className="text-xs font-mono text-slate-400 font-semibold">
+                    <span className="text-xs font-mono" style={{ color: 'var(--secondary)' }}>
                       ({latestGame.white_rating || '—'})
                     </span>
                   </div>
                 </div>
 
-                <div className="text-center px-2 text-slate-500 font-black text-xs uppercase tracking-widest hidden sm:block">
+                <div className="text-center px-2 font-bold text-xs uppercase tracking-widest hidden sm:block" style={{ color: 'var(--secondary)' }}>
                   vs
                 </div>
 
                 <div className="space-y-1 sm:text-right">
-                  <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                  <div className="text-[11px] font-semibold uppercase tracking-wider" style={{ color: 'var(--secondary)' }}>
                     Black Player
                   </div>
-                  <div className="font-extrabold text-sm text-white flex items-center sm:justify-end gap-2">
-                    <span className="w-2.5 h-2.5 rounded-full bg-slate-900 border border-slate-600 inline-block" />
+                  <div className="font-semibold text-sm flex items-center sm:justify-end gap-2" style={{ color: 'var(--text)' }}>
+                    <span className="w-2.5 h-2.5 rounded-full bg-neutral-900 border border-neutral-500 inline-block shrink-0" />
                     <span>{latestGame.black_username || 'Black'}</span>
-                    <span className="text-xs font-mono text-slate-400 font-semibold">
+                    <span className="text-xs font-mono" style={{ color: 'var(--secondary)' }}>
                       ({latestGame.black_rating || '—'})
                     </span>
                   </div>
@@ -315,34 +301,41 @@ export default function Dashboard() {
               )}
             </div>
 
-            <div className="lg:col-span-5 bg-slate-950 border border-slate-800 rounded-2xl p-5 space-y-3.5">
-              <div className="flex items-center justify-between text-xs font-bold text-slate-400 uppercase tracking-wider">
+            <div
+              className="lg:col-span-5 rounded-xl p-5 space-y-3.5"
+              style={{ background: 'var(--surface)', border: '1px solid var(--border)' }}
+            >
+              <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-wider" style={{ color: 'var(--secondary)' }}>
                 <span className="flex items-center gap-1.5">
-                  <Award className="w-4 h-4 text-emerald-400" />
+                  <Award className="w-4 h-4" style={{ color: 'var(--primary)' }} />
                   <span>Evaluation Status</span>
                 </span>
-                <span className="font-mono text-[11px] text-slate-500">Stockfish 18</span>
+                <span className="font-mono text-[11px]">Stockfish 18</span>
               </div>
 
               {latestGame.review ? (
                 <div className="space-y-3">
                   <div className="grid grid-cols-2 gap-3">
-                    <div className="p-3 rounded-xl bg-slate-900 border border-slate-800">
-                      <div className="text-[10px] font-bold uppercase text-slate-400">White Acc</div>
-                      <div className="text-xl font-black font-mono text-emerald-400">
+                    <div className="card card-body !p-3">
+                      <div className="text-[11px] font-semibold uppercase" style={{ color: 'var(--secondary)' }}>
+                        White Acc
+                      </div>
+                      <div className="text-xl font-bold font-mono" style={{ color: 'var(--primary)' }}>
                         {latestGame.review.accuracy_white ?? '—'}%
                       </div>
                     </div>
-                    <div className="p-3 rounded-xl bg-slate-900 border border-slate-800">
-                      <div className="text-[10px] font-bold uppercase text-slate-400">Black Acc</div>
-                      <div className="text-xl font-black font-mono text-slate-200">
+                    <div className="card card-body !p-3">
+                      <div className="text-[11px] font-semibold uppercase" style={{ color: 'var(--secondary)' }}>
+                        Black Acc
+                      </div>
+                      <div className="text-xl font-bold font-mono" style={{ color: 'var(--text)' }}>
                         {latestGame.review.accuracy_black ?? '—'}%
                       </div>
                     </div>
                   </div>
                   <button
                     onClick={() => navigate(`/analysis?gameId=${latestGame.id}`)}
-                    className="w-full py-2.5 px-4 rounded-xl bg-emerald-600/10 hover:bg-emerald-600/20 text-emerald-400 border border-emerald-500/20 text-xs font-bold transition-all flex items-center justify-center gap-1.5"
+                    className="btn w-full text-xs"
                   >
                     <span>Inspect Move-by-Move Analysis</span>
                     <ArrowRight className="w-3.5 h-3.5" />
@@ -350,12 +343,12 @@ export default function Dashboard() {
                 </div>
               ) : (
                 <div className="space-y-3 text-center py-2">
-                  <p className="text-xs text-slate-400 leading-relaxed">
+                  <p className="text-xs leading-relaxed">
                     This match has not been reviewed yet. Run Stockfish 18 NNUE to evaluate every move and discover your inaccuracies, blunders, and brilliant moves.
                   </p>
                   <button
                     onClick={() => navigate(`/analysis?gameId=${latestGame.id}`)}
-                    className="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-md shadow-emerald-600/20 transition-all flex items-center justify-center gap-2"
+                    className="btn primary w-full text-xs"
                   >
                     <Sparkles className="w-4 h-4" />
                     <span>Run Fast Game Review Now</span>
@@ -365,96 +358,80 @@ export default function Dashboard() {
             </div>
           </div>
         ) : (
-          <div className="mt-5 p-6 bg-slate-950 rounded-2xl border border-slate-800 text-center space-y-3">
-            <Database className="w-8 h-8 text-slate-600 mx-auto" />
-            <h3 className="text-sm font-bold text-white">No matches found in your database</h3>
-            <p className="text-xs text-slate-400 max-w-md mx-auto leading-relaxed">
+          <div className="empty rounded-xl" style={{ background: 'var(--surface)', border: '1px solid var(--border)' }}>
+            <Database className="w-8 h-8" style={{ color: 'var(--secondary)' }} />
+            <h3>No matches found in your database</h3>
+            <p className="text-xs max-w-md">
               Sync your games from Chess.com or import PGNs to instantly review your last game with deep Stockfish NNUE engine analysis.
             </p>
-            <Link
-              to="/games"
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition-all shadow-sm"
-            >
+            <Link to="/games" className="btn primary text-xs">
               <Database className="w-3.5 h-3.5" />
               <span>Go to Games &amp; Sync</span>
             </Link>
           </div>
         )}
-      </div>
+      </section>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         <div className="lg:col-span-7 space-y-4">
-          <div className="flex items-center justify-between">
-            <h2 className="text-lg font-bold text-white flex items-center gap-2">
-              <BookOpen className="w-5 h-5 text-emerald-400" />
-              <span>Current MoveTrainer Study Courses</span>
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="flex items-center gap-2 text-lg">
+              <BookOpen className="w-5 h-5" style={{ color: 'var(--primary)' }} />
+              <span>Continue learning</span>
             </h2>
             <Link
               to="/courses"
-              className="text-xs font-bold text-emerald-400 hover:underline flex items-center gap-1"
+              className="text-xs font-semibold flex items-center gap-1"
+              style={{ color: 'var(--primary)' }}
             >
-              <span>View All</span>
+              <span>View all</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </Link>
           </div>
 
           {courses.length === 0 ? (
-            <div className="bg-slate-900 border border-slate-800 rounded-2xl p-10 text-center space-y-3 shadow-sm">
-              <BookOpen className="w-10 h-10 text-slate-600 mx-auto" />
-              <p className="text-xs text-slate-400">No courses enrolled in your personal study track yet.</p>
-              <Link
-                to="/marketplace"
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-all"
-              >
+            <div className="card empty">
+              <BookOpen className="w-8 h-8" style={{ color: 'var(--secondary)' }} />
+              <p className="text-xs">No courses enrolled in your personal study track yet.</p>
+              <Link to="/marketplace" className="btn primary text-xs">
                 <ShoppingBag className="w-3.5 h-3.5" />
                 <span>Explore Course Marketplace</span>
               </Link>
             </div>
           ) : (
-            <div className="space-y-3">
+            <div className="stack">
               {courses.slice(0, 3).map((course) => {
                 const completed = course.progress?.completed_chapter_ids?.length || 0;
                 const total = course.chapters?.length || 1;
-                const percent = Math.round((completed / total) * 100);
 
                 return (
-                  <div
+                  <article
                     key={course.id}
-                    className="bg-slate-900 border border-slate-800 hover:border-emerald-500/30 hover:shadow-md rounded-2xl p-5 transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                    className="card card-body flex flex-col sm:flex-row sm:items-center justify-between gap-4"
                   >
-                    <div className="space-y-2 flex-1">
+                    <div className="space-y-1.5 flex-1 min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                        <span className="pill uppercase">
                           {course.trained_side || 'White'}
                         </span>
-                        <span className="text-xs text-slate-400 font-mono">
+                        <span className="text-xs font-mono" style={{ color: 'var(--secondary)' }}>
                           {completed} of {total} chapters
                         </span>
                         {course.coach_name && (
-                          <span className="text-[10px] font-semibold text-amber-400 bg-amber-500/10 border border-amber-500/20 px-2 py-0.5 rounded-full flex items-center gap-1">
-                            <GraduationCap className="w-3 h-3 text-amber-400" />
+                          <span className="pill flex items-center gap-1">
+                            <GraduationCap className="w-3 h-3" style={{ color: 'var(--primary)' }} />
                             <span>Coach {course.coach_name}</span>
                           </span>
                         )}
                       </div>
-                      <h3 className="font-bold text-white text-sm line-clamp-1">
-                        {course.title}
-                      </h3>
-                      <div className="w-full bg-slate-800 h-2 rounded-full overflow-hidden">
-                        <div
-                          className="bg-emerald-600 h-full rounded-full transition-all duration-300"
-                          style={{ width: `${percent}%` }}
-                        />
-                      </div>
+                      <h3 className="truncate">{course.title}</h3>
+                      <progress value={completed} max={total} className="!my-1" />
                     </div>
 
-                    <Link
-                      to={`/courses/${course.id}`}
-                      className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold transition-colors shrink-0 text-center"
-                    >
+                    <Link to={`/courses/${course.id}`} className="btn text-xs shrink-0">
                       Study Now
                     </Link>
-                  </div>
+                  </article>
                 );
               })}
             </div>
@@ -462,14 +439,15 @@ export default function Dashboard() {
         </div>
 
         <div className="lg:col-span-5 space-y-4">
-          <div className="flex items-center justify-between">
-            <h2 className="text-lg font-bold text-white flex items-center gap-2">
-              <Sparkles className="w-5 h-5 text-emerald-400" />
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="flex items-center gap-2 text-lg">
+              <Sparkles className="w-5 h-5" style={{ color: 'var(--primary)' }} />
               <span>Recent Game Evaluations</span>
             </h2>
             <Link
               to="/games"
-              className="text-xs font-bold text-emerald-400 hover:underline flex items-center gap-1"
+              className="text-xs font-semibold flex items-center gap-1"
+              style={{ color: 'var(--primary)' }}
             >
               <span>All Games</span>
               <ArrowRight className="w-3.5 h-3.5" />
@@ -477,55 +455,57 @@ export default function Dashboard() {
           </div>
 
           {games.length === 0 ? (
-            <div className="bg-slate-900 border border-slate-800 rounded-2xl p-10 text-center text-slate-400 text-xs shadow-sm space-y-2">
-              <Database className="w-8 h-8 text-slate-600 mx-auto" />
-              <p>No games synced yet.</p>
-              <Link to="/games" className="text-emerald-400 font-bold hover:underline">
+            <div className="card empty">
+              <Database className="w-8 h-8" style={{ color: 'var(--secondary)' }} />
+              <p className="text-xs">No games synced yet.</p>
+              <Link to="/games" className="btn text-xs">
                 Sync Chess.com Database
               </Link>
             </div>
           ) : (
-            <div className="bg-slate-900 border border-slate-800 rounded-2xl divide-y divide-slate-800 overflow-hidden shadow-sm">
+            <div className="card card-body !p-3 stack">
               {games.slice(0, 4).map((game) => (
-                <div
+                <button
+                  type="button"
                   key={game.id}
                   onClick={() => navigate(`/analysis?gameId=${game.id}`)}
-                  className="p-4 hover:bg-slate-950 transition-colors cursor-pointer flex items-center justify-between gap-3 group"
+                  className="row"
                 >
-                  <div className="space-y-1">
+                  <div className="space-y-0.5 min-w-0">
                     <div className="flex items-center gap-2">
                       <span
-                        className={`text-[10px] font-bold uppercase px-1.5 py-0.5 rounded ${
+                        className="pill uppercase text-[10px]"
+                        style={
                           game.result === 'win'
-                            ? 'bg-emerald-500/10 text-emerald-300'
+                            ? { background: 'var(--subtle)', color: 'var(--primary)' }
                             : game.result === 'loss'
-                            ? 'bg-rose-500/10 text-rose-300'
-                            : 'bg-slate-800 text-slate-300'
-                        }`}
+                            ? { background: 'rgba(185, 28, 28, 0.12)', color: 'color-mix(in srgb, #dc2626 80%, var(--text))' }
+                            : undefined
+                        }
                       >
                         {game.result}
                       </span>
-                      <span className="text-xs font-bold text-white group-hover:text-emerald-400 transition-colors">
+                      <span className="text-xs font-semibold truncate" style={{ color: 'var(--text)' }}>
                         vs. {game.black_username || 'Opponent'}
                       </span>
                     </div>
-                    <div className="text-[11px] text-slate-400 flex items-center gap-2">
+                    <div className="text-[11px] flex items-center gap-2" style={{ color: 'var(--secondary)' }}>
                       <span className="capitalize">{game.time_class || 'Rapid'}</span>
-                      <span>•</span>
+                      <span>·</span>
                       <span>{new Date(game.played_at).toLocaleDateString()}</span>
                     </div>
                   </div>
 
                   {game.review ? (
-                    <span className="text-xs font-mono font-bold text-cyan-300 bg-cyan-500/10 px-2 py-1 rounded-lg border border-cyan-500/20">
+                    <span className="pill font-mono text-xs">
                       {game.review.accuracy_white}% Acc
                     </span>
                   ) : (
-                    <span className="text-xs font-bold text-slate-400 group-hover:text-emerald-400">
-                      Analyze
+                    <span className="text-xs font-semibold shrink-0" style={{ color: 'var(--primary)' }}>
+                      Analyze →
                     </span>
                   )}
-                </div>
+                </button>
               ))}
             </div>
           )}

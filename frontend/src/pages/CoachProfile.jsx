@@ -1,21 +1,21 @@
 import React, { useState, useMemo } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { getAllAccounts, getCoachCredentials, applyStudentEnrollment, getStudentEnrollments } from '../lib/authStore';
+import {
+  getAllAccounts,
+  getCoachCredentials,
+  applyStudentEnrollment,
+  getStudentEnrollments,
+} from '../lib/authStore';
 import { getAllMarketplaceCourses, enrollInCourse } from '../lib/db';
 import {
   ShieldCheck,
   Award,
   BookOpen,
-  Users,
-  Star,
   CheckCircle2,
   FileText,
-  Clock,
   ExternalLink,
   Mail,
-  Send,
-  Sparkles,
   ArrowLeft,
   X,
   AlertCircle,
@@ -28,8 +28,12 @@ export default function CoachProfile() {
 
   const [showApplyModal, setShowApplyModal] = useState(false);
   const [studentElo, setStudentElo] = useState(profile?.current_elo || 1200);
-  const [goals, setGoals] = useState('Aiming to build a strong classical opening repertoire and improve tactical calculation.');
-  const [notes, setNotes] = useState('Available for weekly game reviews and interactive Stockfish analysis sessions.');
+  const [goals, setGoals] = useState(
+    'Aiming to build a strong classical opening repertoire and improve tactical calculation.'
+  );
+  const [notes, setNotes] = useState(
+    'Available for weekly game reviews and interactive Stockfish analysis sessions.'
+  );
   const [submitting, setSubmitting] = useState(false);
   const [applySuccess, setApplySuccess] = useState(false);
   const [applyError, setApplyError] = useState('');
@@ -43,11 +47,13 @@ export default function CoachProfile() {
         display_name: 'Magnus C. Carlsen',
         role: 'coach',
         bio: 'FIDE Grandmaster, Senior Trainer, and former World Chess Champion. Mentoring competitive tournament players.',
-        avatar_url: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&auto=format&fit=crop&q=80',
+        avatar_url:
+          'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&auto=format&fit=crop&q=80',
         chesscom_username: 'magnuscarlsen',
         elo_rating: 2850,
         min_student_elo: 1300,
-        coaching_standards: 'Mastery of opening principles, tactical pattern recognition, pawn structures, and endgame fundamentals.',
+        coaching_standards:
+          'Mastery of opening principles, tactical pattern recognition, pawn structures, and endgame fundamentals.',
       }
     );
   }, [accounts, id]);
@@ -109,39 +115,46 @@ export default function CoachProfile() {
     }
   };
 
+  const initials = (coach.display_name || 'Coach')
+    .split(' ')
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0])
+    .join('');
+
   return (
-    <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
-      <Link
-        to="/marketplace"
-        className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-400 hover:text-white transition-colors"
-      >
-        <ArrowLeft className="w-4 h-4" />
-        <span>Back to Course Marketplace</span>
-      </Link>
+    <div className="wrap inner space-y-8">
+      <div>
+        <Link to="/marketplace" className="btn ghost inline-flex">
+          <ArrowLeft className="w-4 h-4" />
+          <span>Back to Course Marketplace</span>
+        </Link>
+      </div>
 
-      <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 shadow-sm relative overflow-hidden flex flex-col md:flex-row md:items-center justify-between gap-6">
-        <div className="flex items-start gap-5">
-          <img
-            src={
-              coach.avatar_url ||
-              'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&auto=format&fit=crop&q=80'
-            }
-            alt={coach.display_name}
-            className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl object-cover border-2 border-slate-800 shadow-md shrink-0"
-          />
+      <div className="flex flex-col md:flex-row md:items-start justify-between gap-6">
+        <div className="flex flex-col sm:flex-row items-start gap-5">
+          {coach.avatar_url ? (
+            <img
+              src={coach.avatar_url}
+              alt={coach.display_name}
+              className="avatar large object-cover shrink-0"
+              style={{ border: '1px solid var(--border)' }}
+            />
+          ) : (
+            <div className="avatar large shrink-0">{initials}</div>
+          )}
 
-          <div className="space-y-1.5">
-            <div className="flex items-center gap-2 flex-wrap">
-              <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 flex items-center gap-1">
-                <ShieldCheck className="w-3.5 h-3.5" />
-                Verified FIDE Instructor
-              </span>
+          <div className="page-heading mb-0">
+            <div className="eyebrow flex-wrap">
+              <ShieldCheck className="w-4 h-4" />
+              <span>VERIFIED FIDE INSTRUCTOR · {coach.elo_rating || 2850} ELO</span>
               {coach.chesscom_username && (
                 <a
                   href={`https://www.chess.com/member/${coach.chesscom_username}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-xs text-slate-400 hover:text-emerald-600 flex items-center gap-1 font-mono"
+                  className="inline-flex items-center gap-1 font-mono text-xs"
+                  style={{ color: 'var(--secondary)' }}
                 >
                   <span>@{coach.chesscom_username}</span>
                   <ExternalLink className="w-3 h-3" />
@@ -149,89 +162,93 @@ export default function CoachProfile() {
               )}
             </div>
 
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
+            <h1 style={{ fontFamily: 'Fraunces, Georgia, serif', fontWeight: 500 }}>
               {coach.display_name}
             </h1>
-            <p className="text-xs sm:text-sm text-slate-400 max-w-xl leading-relaxed">
+            <p className="max-w-2xl">
               {coach.bio || 'Professional chess coach dedicated to tournament player growth.'}
             </p>
           </div>
         </div>
 
-        <div className="shrink-0 space-y-2">
+        <div className="flex flex-wrap gap-3 shrink-0">
           {myEnrollment ? (
-            <div className="p-3 rounded-2xl bg-slate-950 border border-slate-800 text-center space-y-1">
-              <span className="text-[10px] font-bold uppercase text-slate-400">Mentorship Status</span>
-              <div className="flex items-center justify-center gap-1.5 text-xs font-bold text-emerald-400 capitalize">
-                <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-                <span>{myEnrollment.review_status} Student</span>
-              </div>
+            <div className="pill capitalize flex items-center gap-1.5">
+              <CheckCircle2 className="w-4 h-4" style={{ color: 'var(--primary)' }} />
+              <span>{myEnrollment.review_status} Student</span>
             </div>
           ) : (
             <button
+              type="button"
               onClick={() => setShowApplyModal(true)}
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-md shadow-emerald-600/20 transition-all"
+              className="btn primary"
             >
               <Award className="w-4 h-4" />
               <span>Apply for 1-on-1 Mentorship</span>
             </button>
           )}
 
-          <Link
-            to={`/messages?recipient=${coach.id}`}
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold transition-colors"
-          >
-            <Mail className="w-3.5 h-3.5" />
+          <Link to={`/messages?recipient=${coach.id}`} className="btn">
+            <Mail className="w-4 h-4" />
             <span>Send Message</span>
           </Link>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-sm text-center space-y-1">
-          <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">Peak Rating</span>
-          <div className="text-2xl font-black text-white">{coach.elo_rating || 2850} Elo</div>
-          <p className="text-[11px] text-emerald-400 font-semibold">Grandmaster</p>
+      <div className="grid-3">
+        <div className="card card-body">
+          <p className="eyebrow mb-2">PEAK RATING</p>
+          <h2 style={{ fontFamily: 'Fraunces, Georgia, serif', fontWeight: 500 }}>
+            {coach.elo_rating || 2850} Elo
+          </h2>
+          <p className="mt-1">Grandmaster</p>
         </div>
 
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-sm text-center space-y-1">
-          <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">Authored Modules</span>
-          <div className="text-2xl font-black text-white">{authoredCourses.length}</div>
-          <p className="text-[11px] text-slate-400">Free open enrollment</p>
+        <div className="card card-body">
+          <p className="eyebrow mb-2">AUTHORED MODULES</p>
+          <h2 style={{ fontFamily: 'Fraunces, Georgia, serif', fontWeight: 500 }}>
+            {authoredCourses.length}
+          </h2>
+          <p className="mt-1">Free open enrollment</p>
         </div>
 
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-sm text-center space-y-1">
-          <span className="text-xs font-bold text-slate-400 uppercase tracking-wider">Min. Student Elo</span>
-          <div className="text-2xl font-black text-white">{coach.min_student_elo || 1200}</div>
-          <p className="text-[11px] text-amber-400 font-semibold">Recommended Level</p>
+        <div className="card card-body">
+          <p className="eyebrow mb-2">MIN. STUDENT ELO</p>
+          <h2 style={{ fontFamily: 'Fraunces, Georgia, serif', fontWeight: 500 }}>
+            {coach.min_student_elo || 1200}
+          </h2>
+          <p className="mt-1">Recommended level</p>
         </div>
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-sm space-y-4">
-          <h2 className="text-base font-bold text-white flex items-center gap-2">
-            <Award className="w-5 h-5 text-emerald-600" />
+        <div className="card card-body space-y-4">
+          <h3 className="flex items-center gap-2">
+            <Award className="w-5 h-5" style={{ color: 'var(--primary)' }} />
             <span>Federation Credentials &amp; Verification</span>
-          </h2>
+          </h3>
 
-          <div className="space-y-3">
+          <div className="stack">
             {credentials.map((cred) => (
-              <div key={cred.id} className="p-3.5 rounded-xl bg-slate-950 border border-slate-800 space-y-1 text-xs">
-                <div className="flex items-center justify-between">
-                  <span className="font-bold text-white">{cred.credential_type}</span>
-                  <span className="px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-300 text-[10px] font-bold uppercase tracking-wider">
-                    {cred.verification_status}
-                  </span>
+              <div
+                key={cred.id}
+                className="p-3.5 rounded-lg space-y-1 text-xs"
+                style={{ background: 'var(--surface)', border: '1px solid var(--border)' }}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <strong>{cred.credential_type}</strong>
+                  <span className="pill uppercase">{cred.verification_status}</span>
                 </div>
-                <div className="text-slate-400 text-[11px]">Issuer: {cred.issuer || 'Official Federation'}</div>
+                <p>Issuer: {cred.issuer || 'Official Federation'}</p>
                 {cred.document_url && (
                   <a
                     href={cred.document_url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 text-[11px] text-emerald-400 hover:underline pt-0.5"
+                    className="inline-flex items-center gap-1 font-medium"
+                    style={{ color: 'var(--primary)' }}
                   >
-                    <FileText className="w-3 h-3" />
+                    <FileText className="w-3.5 h-3.5" />
                     <span>View Federation Document</span>
                   </a>
                 )}
@@ -240,154 +257,170 @@ export default function CoachProfile() {
           </div>
         </div>
 
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 shadow-sm space-y-4">
-          <h2 className="text-base font-bold text-white flex items-center gap-2">
-            <CheckCircle2 className="w-5 h-5 text-emerald-600" />
+        <div className="card card-body space-y-4">
+          <h3 className="flex items-center gap-2">
+            <CheckCircle2 className="w-5 h-5" style={{ color: 'var(--primary)' }} />
             <span>Coaching Methodology &amp; Standards</span>
-          </h2>
-          <p className="text-xs text-slate-400 leading-relaxed bg-slate-950 p-4 rounded-xl border border-slate-800">
-            {coach.coaching_standards ||
-              'Rigorous opening preparation, weekly tactical problem sets, and post-game engine evaluation reviews.'}
-          </p>
-          <div className="text-xs text-slate-400 space-y-1">
-            <div className="flex items-center gap-1.5 font-semibold text-slate-300">
-              <Sparkles className="w-3.5 h-3.5 text-amber-500" />
-              <span>Notice for Prospective Students</span>
-            </div>
-            <p className="text-[11px] leading-relaxed">
-              You do not need to be an accepted private student to study this coach&apos;s interactive courses. Any player can enroll from the marketplace.
+          </h3>
+          <div
+            className="p-4 rounded-lg text-sm leading-relaxed"
+            style={{ background: 'var(--surface)', border: '1px solid var(--border)' }}
+          >
+            <p>
+              {coach.coaching_standards ||
+                'Rigorous opening preparation, weekly tactical problem sets, and post-game engine evaluation reviews.'}
             </p>
+          </div>
+          <div className="notice mb-0">
+            <strong>Open study access:</strong> You do not need to be an accepted private student to study this coach&apos;s interactive courses. Any player can enroll from the marketplace.
           </div>
         </div>
       </div>
 
-      <div className="space-y-4">
-        <div className="flex items-center justify-between">
-          <h2 className="text-lg font-bold text-white flex items-center gap-2">
-            <BookOpen className="w-5 h-5 text-emerald-600" />
-            <span>Masterclasses Authored by {coach.display_name}</span>
-          </h2>
-          <Link to="/marketplace" className="text-xs font-bold text-emerald-400 hover:underline">
+      <section className="space-y-4">
+        <div className="section-head">
+          <div>
+            <div className="eyebrow">CURRICULUM</div>
+            <h2 className="flex items-center gap-2">
+              <BookOpen className="w-6 h-6" style={{ color: 'var(--primary)' }} />
+              <span>Masterclasses Authored by {coach.display_name}</span>
+            </h2>
+          </div>
+          <Link to="/marketplace" className="btn">
             Browse All Marketplace →
           </Link>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {authoredCourses.map((c) => (
-            <div
-              key={c.id}
-              className="p-5 rounded-2xl bg-slate-900 border border-slate-800 shadow-sm hover:shadow-md transition-shadow flex items-center justify-between gap-4"
-            >
-              <div className="space-y-1">
-                <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded">
-                  {c.trained_side || 'White'}
-                </span>
-                <h3 className="font-bold text-white text-sm line-clamp-1">{c.title}</h3>
-                <p className="text-[11px] text-slate-400">{c.chapters?.length || 0} Interactive Chapters</p>
+        <div className="grid-3">
+          {authoredCourses.map((c, idx) => (
+            <article key={c.id} className="card course flex flex-col justify-between">
+              <div className={`cover cover-${idx % 3}`}>
+                <div className="cover-grid" />
+                <span>{(c.trained_side || 'white') === 'white' ? '♘' : '♞'}</span>
+                <small>{(c.trained_side || 'White').toUpperCase()} REPERTOIRE</small>
               </div>
-
-              <button
-                onClick={() => {
-                  if (profile?.id) {
-                    enrollInCourse(c.id, profile.id);
-                    navigate('/courses');
-                  } else {
-                    navigate('/login');
-                  }
-                }}
-                className="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold shrink-0 transition-colors"
-              >
-                Enroll Free
-              </button>
-            </div>
+              <div className="card-body">
+                <h3>{c.title}</h3>
+                <p>{c.chapters?.length || 0} Interactive Chapters</p>
+                <div className="meta">
+                  <span className="pill">Free LMS</span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (profile?.id) {
+                        enrollInCourse(c.id, profile.id);
+                        navigate('/courses');
+                      } else {
+                        navigate('/login');
+                      }
+                    }}
+                    className="btn primary"
+                  >
+                    Enroll Free
+                  </button>
+                </div>
+              </div>
+            </article>
           ))}
         </div>
-      </div>
+      </section>
 
       {showApplyModal && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 max-w-lg w-full space-y-5 shadow-2xl">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+        <div className="overlay" onClick={() => setShowApplyModal(false)}>
+          <section
+            className="dialog card card-body space-y-4"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Apply for 1-on-1 Mentorship"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between gap-2 pb-3" style={{ borderBottom: '1px solid var(--border)' }}>
               <div>
-                <h3 className="text-base font-bold text-white flex items-center gap-2">
-                  <Award className="w-5 h-5 text-emerald-600" />
+                <h2 className="flex items-center gap-2 text-lg">
+                  <Award className="w-5 h-5" style={{ color: 'var(--primary)' }} />
                   <span>Apply for 1-on-1 Mentorship</span>
-                </h3>
-                <p className="text-xs text-slate-400 mt-0.5">With Coach {coach.display_name}</p>
+                </h2>
+                <p className="text-xs mt-0.5">With Coach {coach.display_name}</p>
               </div>
               <button
+                type="button"
                 onClick={() => setShowApplyModal(false)}
-                className="p-1.5 rounded-lg text-slate-400 hover:text-slate-300"
+                className="icon"
+                aria-label="Close dialog"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             {applySuccess && (
-              <div className="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-300 text-xs font-semibold flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600" />
+              <div className="notice flex items-center gap-2 text-xs font-medium" role="status">
+                <CheckCircle2 className="w-4 h-4 shrink-0" style={{ color: 'var(--primary)' }} />
                 <span>Application submitted to Coach {coach.display_name} for review!</span>
               </div>
             )}
 
             {applyError && (
-              <div className="p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-300 text-xs font-semibold flex items-center gap-2">
-                <AlertCircle className="w-4 h-4 shrink-0 text-rose-600" />
+              <div
+                className="notice flex items-center gap-2 text-xs font-medium"
+                role="alert"
+                style={{ border: '1px solid #dc2626', color: '#dc2626', background: 'rgba(220, 38, 38, 0.08)' }}
+              >
+                <AlertCircle className="w-4 h-4 shrink-0" />
                 <span>{applyError}</span>
               </div>
             )}
 
-            <form onSubmit={handleApply} className="space-y-4">
-              <div>
-                <label className="block text-xs font-bold text-slate-300 mb-1">Your Current Elo Rating</label>
+            <form onSubmit={handleApply} className="form">
+              <label>
+                Your Current Elo Rating
                 <input
                   type="number"
                   required
                   value={studentElo}
                   onChange={(e) => setStudentElo(e.target.value)}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-emerald-500"
+                  className="field"
                 />
-              </div>
+              </label>
 
-              <div>
-                <label className="block text-xs font-bold text-slate-300 mb-1">Primary Chess Goals</label>
+              <label>
+                Primary Chess Goals
                 <textarea
                   rows={2}
                   required
                   value={goals}
                   onChange={(e) => setGoals(e.target.value)}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-emerald-500"
+                  className="field"
                 />
-              </div>
+              </label>
 
-              <div>
-                <label className="block text-xs font-bold text-slate-300 mb-1">Availability &amp; Notes</label>
+              <label>
+                Availability &amp; Notes
                 <textarea
                   rows={2}
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
-                  className="w-full bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-emerald-500"
+                  className="field"
                 />
-              </div>
+              </label>
 
-              <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-800">
+              <div className="flex items-center justify-end gap-2 pt-2">
                 <button
                   type="button"
                   onClick={() => setShowApplyModal(false)}
-                  className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold transition-colors"
+                  className="btn"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-all shadow-sm disabled:opacity-50"
+                  className="btn primary"
                 >
                   {submitting ? 'Submitting...' : 'Send Application'}
                 </button>
               </div>
             </form>
-          </div>
+          </section>
         </div>
       )}
     </div>

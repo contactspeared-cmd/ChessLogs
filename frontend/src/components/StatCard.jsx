@@ -1,26 +1,26 @@
 export default function StatCard({ title, value, subtitle, icon: Icon, color = 'emerald' }) {
   const colorMap = {
-    emerald: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20',
-    blue: 'text-blue-400 bg-blue-500/10 border-blue-500/20',
-    amber: 'text-amber-400 bg-amber-500/10 border-amber-500/20',
-    purple: 'text-purple-400 bg-purple-500/10 border-purple-500/20',
-    cyan: 'text-cyan-400 bg-cyan-500/10 border-cyan-500/20',
+    emerald: 'text-[var(--primary)] bg-[var(--subtle)] border-[var(--border)]',
+    blue: 'text-sky-600 dark:text-sky-400 bg-sky-500/10 border-sky-500/25',
+    amber: 'text-amber-600 dark:text-amber-400 bg-amber-500/10 border-amber-500/25',
+    purple: 'text-violet-600 dark:text-violet-400 bg-violet-500/10 border-violet-500/25',
+    cyan: 'text-teal-600 dark:text-teal-400 bg-teal-500/10 border-teal-500/25',
   };
 
   return (
-    <div className="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 shadow-lg hover:border-slate-700 transition-all">
-      <div className="flex items-center justify-between">
-        <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">{title}</p>
+    <div className="card card-body transition-colors hover:border-[var(--primary)]">
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-xs font-semibold uppercase tracking-wider text-[var(--secondary)]">{title}</p>
         {Icon && (
-          <div className={`p-2 rounded-xl border ${colorMap[color] || colorMap.emerald}`}>
+          <div className={`tile border ${colorMap[color] || colorMap.emerald}`}>
             <Icon className="w-5 h-5" />
           </div>
         )}
       </div>
       <div className="mt-2 flex items-baseline gap-2">
-        <span className="text-2xl font-black tracking-tight text-white">{value}</span>
+        <span className="text-2xl font-bold tracking-tight text-[var(--text)]">{value}</span>
       </div>
-      {subtitle && <p className="mt-1 text-xs text-slate-400">{subtitle}</p>}
+      {subtitle && <p className="mt-1 text-xs text-[var(--secondary)]">{subtitle}</p>}
     </div>
   );
 }

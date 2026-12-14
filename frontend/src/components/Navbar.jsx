@@ -1,42 +1,45 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { ChessKnightIcon } from './ChessIcons';
 import {
-  LayoutDashboard,
-  ShoppingBag,
-  BookOpen,
-  Database,
-  Crosshair,
-  MessageSquare,
   GraduationCap,
   ShieldAlert,
   Award,
-  HelpCircle,
-  MessageCircle,
   User,
   LogOut,
   ChevronDown,
   Menu,
   X,
-  Sparkles,
+  Sun,
+  Moon,
+  HelpCircle,
+  LayoutDashboard,
 } from 'lucide-react';
 
-export default function Navbar() {
+export default function Navbar({ theme = 'auto', setTheme, dark = false }) {
   const { user, profile, isAdmin, isCoach, signOut } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [dropdownOpen, setDropdownOpen] = useState(false);
+  const [appearanceOpen, setAppearanceOpen] = useState(false);
+  const dropdownRef = useRef(null);
 
-  const navLinks = [
-    { name: 'Dashboard', path: '/dashboard', icon: LayoutDashboard },
-    { name: 'Marketplace', path: '/marketplace', icon: ShoppingBag },
-    { name: 'My Courses', path: '/courses', icon: BookOpen },
-    { name: 'Games', path: '/games', icon: Database },
-    { name: 'Analysis', path: '/analysis', icon: Crosshair },
-  ];
+  const navLinks = isAdmin
+    ? [
+        { name: 'Admin', path: '/admin' },
+        { name: 'Marketplace', path: '/marketplace' },
+        { name: 'Feedback', path: '/feedback' },
+      ]
+    : [
+        ...(user ? [{ name: 'Dashboard', path: '/dashboard' }] : []),
+        { name: 'Marketplace', path: '/marketplace' },
+        { name: 'Courses', path: '/courses' },
+        { name: 'Games', path: '/games' },
+        { name: 'Analysis', path: '/analysis' },
+      ];
 
   const isActive = (path) => {
     if (path === '/dashboard' && location.pathname === '/dashboard') return true;
@@ -44,287 +47,348 @@ export default function Navbar() {
     return false;
   };
 
+  useEffect(() => {
+    setMobileMenuOpen(false);
+    setDropdownOpen(false);
+  }, [location.pathname, location.search]);
+
+  useEffect(() => {
+    if (!appearanceOpen) return;
+    const onKeyDown = (e) => {
+      if (e.key === 'Escape') setAppearanceOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [appearanceOpen]);
+
+  useEffect(() => {
+    if (!dropdownOpen) return;
+    const onClickOutside = (e) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target)) {
+        setDropdownOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', onClickOutside);
+    return () => document.removeEventListener('mousedown', onClickOutside);
+  }, [dropdownOpen]);
+
   const handleLogout = async () => {
+    setDropdownOpen(false);
+    setMobileMenuOpen(false);
     await signOut();
     navigate('/login');
   };
 
+  const handleThemeSelect = (value) => {
+    if (setTheme) {
+      setTheme(value);
+    } else {
+      try {
+        localStorage.setItem('chesslogs-theme', value);
+        const mq = window.matchMedia('(prefers-color-scheme: dark)');
+        const isDark = value === 'dark' || (value === 'auto' && mq.matches);
+        document.documentElement.dataset.theme = isDark ? 'dark' : 'light';
+        window.dispatchEvent(new Event('chesslogs-theme-change'));
+      } catch {}
+    }
+  };
+
   return (
-    <nav className="sticky top-0 z-40 bg-slate-900/95 border-b border-slate-800 backdrop-blur-md shadow-xl text-white">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-16">
-          <div className="flex items-center gap-6">
-            <Link to={user ? '/dashboard' : '/'} className="flex items-center gap-2.5 group">
-              <div className="w-9 h-9 rounded-xl bg-emerald-600 flex items-center justify-center text-white shadow-md shadow-emerald-600/30 group-hover:scale-105 transition-transform">
-                <ChessKnightIcon className="w-5 h-5" />
-              </div>
-              <div className="flex items-center gap-1.5">
-                <span className="font-extrabold text-lg tracking-tight text-white group-hover:text-emerald-400 transition-colors">
-                  ChessLogs
-                </span>
-                <span className="text-[10px] uppercase font-bold tracking-wider px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
-                  LMS
-                </span>
-              </div>
-            </Link>
+    <>
+      <header className="top">
+        <div className="wrap top-inner">
+          <Link
+            to={isAdmin ? '/admin' : user ? '/dashboard' : '/'}
+            className="wordmark"
+          >
+            <span className="logo">
+              <ChessKnightIcon className="w-5 h-5" />
+            </span>
+            ChessLogs
+          </Link>
 
-            <div className="hidden lg:flex items-center gap-1">
-              {navLinks.map((link) => {
-                const Icon = link.icon;
-                const active = isActive(link.path);
-                return (
-                  <Link
-                    key={link.path}
-                    to={link.path}
-                    className={`flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-bold transition-all ${
-                      active
-                        ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 shadow-sm'
-                        : 'text-slate-300 hover:text-white hover:bg-slate-800'
-                    }`}
-                  >
-                    <Icon className={`w-3.5 h-3.5 ${active ? 'text-emerald-400' : 'text-slate-400'}`} />
-                    <span>{link.name}</span>
-                  </Link>
-                );
-              })}
-            </div>
-          </div>
-
-          <div className="hidden md:flex items-center gap-3">
-            <Link
-              to="/support"
-              className="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
-              title="Help & Customer Service"
-            >
-              <HelpCircle className="w-4 h-4" />
-            </Link>
-
-            <Link
-              to="/feedback"
-              className="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800 transition-colors"
-              title="Community Feedback"
-            >
-              <MessageCircle className="w-4 h-4" />
-            </Link>
-
-            {user ? (
-              <div className="relative">
-                <button
-                  onClick={() => setDropdownOpen(!dropdownOpen)}
-                  className="flex items-center gap-2.5 p-1.5 rounded-xl hover:bg-slate-800 border border-transparent hover:border-slate-700 transition-all text-left"
-                >
-                  <img
-                    src={
-                      profile?.avatar_url ||
-                      'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100&auto=format&fit=crop&q=80'
-                    }
-                    alt={profile?.display_name || 'User'}
-                    className="w-8 h-8 rounded-full object-cover border border-emerald-500/40"
-                  />
-                  <div className="hidden xl:block">
-                    <div className="text-xs font-bold text-white truncate max-w-[120px]">
-                      {profile?.display_name || 'Learner'}
-                    </div>
-                    <div className="text-[10px] text-slate-400 capitalize">
-                      {profile?.role || 'student'}
-                    </div>
-                  </div>
-                  <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
-                </button>
-
-                {dropdownOpen && (
-                  <div className="absolute right-0 mt-2 w-56 bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl py-2 z-50 text-xs divide-y divide-slate-800">
-                    <div className="px-4 py-2.5">
-                      <div className="font-bold text-white">{profile?.display_name || 'Learner'}</div>
-                      <div className="text-slate-400 truncate text-[11px]">{profile?.email}</div>
-                      {profile?.current_elo && (
-                        <div className="mt-1 text-emerald-400 font-mono text-[11px] font-semibold">
-                          {profile.current_elo} Elo
-                        </div>
-                      )}
-                    </div>
-
-                    <div className="py-1">
-                      <Link
-                        to="/profile"
-                        onClick={() => setDropdownOpen(false)}
-                        className="flex items-center gap-2 px-4 py-2 text-slate-300 hover:bg-slate-800 hover:text-white font-semibold"
-                      >
-                        <User className="w-3.5 h-3.5 text-slate-400" />
-                        <span>Profile &amp; Settings</span>
-                      </Link>
-                      <Link
-                        to="/courses"
-                        onClick={() => setDropdownOpen(false)}
-                        className="flex items-center gap-2 px-4 py-2 text-slate-300 hover:bg-slate-800 hover:text-white font-semibold"
-                      >
-                        <BookOpen className="w-3.5 h-3.5 text-slate-400" />
-                        <span>My Enrolled Courses</span>
-                      </Link>
-                      {!isCoach && !isAdmin && (
-                        <Link
-                          to="/applications"
-                          onClick={() => setDropdownOpen(false)}
-                          className="flex items-center gap-2 px-4 py-2 text-emerald-400 hover:bg-slate-800 font-semibold"
-                        >
-                          <Award className="w-3.5 h-3.5 text-emerald-400" />
-                          <span>Become a Coach</span>
-                        </Link>
-                      )}
-
-                      {isCoach && (
-                        location.pathname.startsWith('/coach') ? (
-                          <Link
-                            to="/dashboard"
-                            onClick={() => setDropdownOpen(false)}
-                            className="flex items-center gap-2 px-4 py-2 text-emerald-400 hover:bg-slate-800 font-bold"
-                          >
-                            <BookOpen className="w-3.5 h-3.5 text-emerald-400" />
-                            <span>Switch to Student Mode</span>
-                          </Link>
-                        ) : (
-                          <Link
-                            to="/coach"
-                            onClick={() => setDropdownOpen(false)}
-                            className="flex items-center gap-2 px-4 py-2 text-amber-400 hover:bg-slate-800 font-bold"
-                          >
-                            <GraduationCap className="w-3.5 h-3.5 text-amber-400" />
-                            <span>Switch to Coaching Mode</span>
-                          </Link>
-                        )
-                      )}
-                    </div>
-
-                    {isAdmin && (
-                      <div className="py-1">
-                        <Link
-                          to="/admin"
-                          onClick={() => setDropdownOpen(false)}
-                          className="flex items-center gap-2 px-4 py-2 text-purple-400 hover:bg-slate-800 font-bold"
-                        >
-                          <ShieldAlert className="w-3.5 h-3.5 text-purple-400" />
-                          <span>Administrator Console</span>
-                        </Link>
-                      </div>
-                    )}
-
-                    <div className="py-1">
-                      <button
-                        onClick={handleLogout}
-                        className="w-full flex items-center gap-2 px-4 py-2 text-rose-400 hover:bg-slate-800 font-semibold text-left"
-                      >
-                        <LogOut className="w-3.5 h-3.5 text-rose-400" />
-                        <span>Sign Out</span>
-                      </button>
-                    </div>
-                  </div>
-                )}
-              </div>
-            ) : (
-              <div className="flex items-center gap-2">
-                <Link
-                  to="/login"
-                  className="px-4 py-2 rounded-xl text-xs font-bold text-slate-300 hover:text-white hover:bg-slate-800 transition-colors"
-                >
-                  Sign In
-                </Link>
-                <Link
-                  to="/signup"
-                  className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-lg shadow-emerald-600/20 transition-all"
-                >
-                  Get Started
-                </Link>
-              </div>
-            )}
-          </div>
-
-          <div className="flex lg:hidden items-center gap-2">
-            <button
-              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-slate-800"
-            >
-              {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {mobileMenuOpen && (
-        <div className="lg:hidden border-t border-slate-800 bg-slate-900 px-4 py-4 space-y-2">
-          {navLinks.map((link) => {
-            const Icon = link.icon;
-            const active = isActive(link.path);
-            return (
+          <nav
+            aria-label="Main navigation"
+            className={mobileMenuOpen ? 'nav open' : 'nav'}
+          >
+            {navLinks.map((link) => (
               <Link
                 key={link.path}
                 to={link.path}
+                className={isActive(link.path) ? 'current' : ''}
                 onClick={() => setMobileMenuOpen(false)}
-                className={`flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all ${
-                  active
-                    ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/30'
-                    : 'text-slate-300 hover:bg-slate-800 hover:text-white'
-                }`}
               >
-                <Icon className="w-4 h-4 text-slate-400" />
-                <span>{link.name}</span>
+                {link.name}
               </Link>
-            );
-          })}
+            ))}
 
-          <div className="pt-2 border-t border-slate-800 flex items-center justify-between text-xs font-bold">
-            {!isCoach && !isAdmin ? (
-              <Link
-                to="/applications"
-                onClick={() => setMobileMenuOpen(false)}
-                className="text-emerald-400 hover:text-emerald-300"
-              >
-                Become a Coach
-              </Link>
-            ) : isCoach ? (
-              location.pathname.startsWith('/coach') ? (
-                <Link
-                  to="/dashboard"
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="text-emerald-400 hover:text-emerald-300 font-bold"
-                >
-                  Student Mode
-                </Link>
+            <div className="mobile-auth pt-4 mt-2 border-t border-[var(--border)] flex flex-wrap gap-2">
+              {user ? (
+                <>
+                  <Link
+                    to={isAdmin ? '/admin' : '/dashboard'}
+                    className="btn"
+                    onClick={() => setMobileMenuOpen(false)}
+                  >
+                    {isAdmin ? 'Admin Console' : 'Dashboard'}
+                  </Link>
+                  <Link
+                    to="/profile"
+                    className="btn"
+                    onClick={() => setMobileMenuOpen(false)}
+                  >
+                    Profile
+                  </Link>
+                  {!isCoach && !isAdmin && (
+                    <Link
+                      to="/applications"
+                      className="btn"
+                      onClick={() => setMobileMenuOpen(false)}
+                    >
+                      Become a Coach
+                    </Link>
+                  )}
+                  {isCoach && (
+                    <Link
+                      to={location.pathname.startsWith('/coach') ? '/dashboard' : '/coach'}
+                      className="btn"
+                      onClick={() => setMobileMenuOpen(false)}
+                    >
+                      {location.pathname.startsWith('/coach') ? 'Student Mode' : 'Coaching Mode'}
+                    </Link>
+                  )}
+                  <button
+                    type="button"
+                    onClick={handleLogout}
+                    className="btn danger"
+                  >
+                    Sign Out
+                  </button>
+                </>
               ) : (
-                <Link
-                  to="/coach"
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="text-amber-400 hover:text-amber-300 font-bold"
-                >
-                  Coaching Mode
-                </Link>
-              )
-            ) : null}
+                <>
+                  <Link
+                    to="/login"
+                    className="btn"
+                    onClick={() => setMobileMenuOpen(false)}
+                  >
+                    Log in
+                  </Link>
+                  <Link
+                    to="/signup"
+                    className="btn primary"
+                    onClick={() => setMobileMenuOpen(false)}
+                  >
+                    Sign up
+                  </Link>
+                </>
+              )}
+            </div>
+          </nav>
+
+          <div className="top-actions">
             <Link
               to="/support"
-              onClick={() => setMobileMenuOpen(false)}
-              className="text-slate-400 hover:text-white"
+              className="icon"
+              title="Support"
+              aria-label="Support"
             >
-              Support Desk
+              <HelpCircle className="w-5 h-5" />
             </Link>
-            <Link
-              to="/feedback"
-              onClick={() => setMobileMenuOpen(false)}
-              className="text-slate-400 hover:text-white"
+            <button
+              type="button"
+              className="icon"
+              title="Appearance"
+              aria-label="Appearance"
+              onClick={() => setAppearanceOpen(true)}
             >
-              Feedback
-            </Link>
-            {user ? (
-              <button onClick={handleLogout} className="text-rose-400 font-bold">
-                Sign Out
+              {dark ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
+            </button>
+
+            <div className="desktop-auth">
+              {user ? (
+                <div className="relative" ref={dropdownRef}>
+                  <button
+                    type="button"
+                    onClick={() => setDropdownOpen((prev) => !prev)}
+                    className="btn"
+                    aria-expanded={dropdownOpen}
+                  >
+                    <img
+                      src={
+                        profile?.avatar_url ||
+                        'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=100&auto=format&fit=crop&q=80'
+                      }
+                      alt={profile?.display_name || 'User'}
+                      className="w-6 h-6 rounded-full object-cover border border-[var(--border)]"
+                    />
+                    <span className="max-w-[120px] truncate text-sm">
+                      {profile?.display_name || (isAdmin ? 'Admin' : isCoach ? 'Coach' : 'Learner')}
+                    </span>
+                    <ChevronDown className="w-4 h-4 text-[var(--secondary)]" />
+                  </button>
+
+                  {dropdownOpen && (
+                    <div className="card card-body absolute right-0 mt-2 w-64 z-50 shadow-xl space-y-3">
+                      <div className="pb-3 border-b border-[var(--border)]">
+                        <div className="font-semibold text-[var(--text)] truncate">
+                          {profile?.display_name || 'Learner'}
+                        </div>
+                        <div className="text-xs text-[var(--secondary)] truncate">
+                          {profile?.email}
+                        </div>
+                        <div className="mt-2 flex items-center gap-2">
+                          <span className="pill capitalize">{profile?.role || 'student'}</span>
+                          {profile?.current_elo && (
+                            <span className="pill">{profile.current_elo} Elo</span>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="stack">
+                        {!isAdmin && (
+                          <Link
+                            to="/dashboard"
+                            onClick={() => setDropdownOpen(false)}
+                            className="row"
+                          >
+                            <span className="flex items-center gap-2">
+                              <LayoutDashboard className="w-4 h-4 text-[var(--secondary)]" />
+                              Dashboard
+                            </span>
+                          </Link>
+                        )}
+                        <Link
+                          to="/profile"
+                          onClick={() => setDropdownOpen(false)}
+                          className="row"
+                        >
+                          <span className="flex items-center gap-2">
+                            <User className="w-4 h-4 text-[var(--secondary)]" />
+                            Profile &amp; Settings
+                          </span>
+                        </Link>
+                        {!isCoach && !isAdmin && (
+                          <Link
+                            to="/applications"
+                            onClick={() => setDropdownOpen(false)}
+                            className="row"
+                          >
+                            <span className="flex items-center gap-2 text-[var(--primary)]">
+                              <Award className="w-4 h-4" />
+                              Become a Coach
+                            </span>
+                          </Link>
+                        )}
+                        {isCoach && (
+                          <Link
+                            to={location.pathname.startsWith('/coach') ? '/dashboard' : '/coach'}
+                            onClick={() => setDropdownOpen(false)}
+                            className="row"
+                          >
+                            <span className="flex items-center gap-2 text-[var(--primary)]">
+                              <GraduationCap className="w-4 h-4" />
+                              {location.pathname.startsWith('/coach')
+                                ? 'Switch to Student Mode'
+                                : 'Switch to Coaching Mode'}
+                            </span>
+                          </Link>
+                        )}
+                        {isAdmin && (
+                          <Link
+                            to="/admin"
+                            onClick={() => setDropdownOpen(false)}
+                            className="row"
+                          >
+                            <span className="flex items-center gap-2 text-[var(--primary)]">
+                              <ShieldAlert className="w-4 h-4" />
+                              Administrator Console
+                            </span>
+                          </Link>
+                        )}
+                      </div>
+
+                      <div className="pt-2 border-t border-[var(--border)]">
+                        <button
+                          type="button"
+                          onClick={handleLogout}
+                          className="btn danger w-full"
+                        >
+                          <LogOut className="w-4 h-4" />
+                          <span>Sign Out</span>
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              ) : (
+                <>
+                  <Link to="/login" className="btn ghost">
+                    Log in
+                  </Link>
+                  <Link to="/signup" className="btn primary">
+                    Sign up
+                  </Link>
+                </>
+              )}
+            </div>
+
+            <div className="menu-button">
+              <button
+                type="button"
+                className="icon"
+                aria-label={mobileMenuOpen ? 'Close navigation' : 'Open navigation'}
+                onClick={() => setMobileMenuOpen((prev) => !prev)}
+              >
+                {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
               </button>
-            ) : (
-              <Link to="/login" className="text-emerald-400 font-bold">
-                Sign In
-              </Link>
-            )}
+            </div>
           </div>
         </div>
+      </header>
+
+      {appearanceOpen && (
+        <div className="overlay" onClick={() => setAppearanceOpen(false)}>
+          <section
+            className="dialog card card-body"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Appearance"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex justify-between items-center gap-2 mb-4">
+              <h2>Appearance</h2>
+              <button
+                type="button"
+                autoFocus
+                className="icon"
+                aria-label="Close dialog"
+                onClick={() => setAppearanceOpen(false)}
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+            <div className="stack">
+              {[
+                ['light', 'Light'],
+                ['dark', 'Dark'],
+                ['auto', 'Auto (system)'],
+              ].map(([value, label]) => (
+                <button
+                  key={value}
+                  type="button"
+                  className={`row ${theme === value ? 'active' : ''}`}
+                  aria-pressed={theme === value}
+                  onClick={() => handleThemeSelect(value)}
+                >
+                  <span>{label}</span>
+                  {theme === value && <span aria-hidden="true">✓</span>}
+                </button>
+              ))}
+            </div>
+          </section>
+        </div>
       )}
-    </nav>
+    </>
   );
 }

@@ -2,6 +2,12 @@ import { createContext, useContext, useEffect, useState, useCallback } from 'rea
 import { api } from '../lib/api';
 import { fetchChesscomProfile } from '../lib/chesscom';
 import {
+  isSupabaseConfigured,
+  supabase,
+  refreshSupabaseToken,
+  getSupabaseSession,
+} from '../lib/supabase';
+import {
   createSiteAccount,
   verifySiteCredentials,
   updateSiteAccount,
@@ -55,38 +61,57 @@ export function AuthProvider({ children }) {
     let mounted = true;
 
     async function initialize() {
-      
       getSiteAccounts();
 
       let restored = false;
 
-      
-      const saved = localStorage.getItem(STORAGE_KEY_LOCAL_USER);
-      if (saved) {
+      // 1. If Supabase is configured, refresh auth token and restore session
+      if (isSupabaseConfigured) {
         try {
-          const parsed = JSON.parse(saved);
-          if (parsed && parsed.id) {
-            let freshProfile = null;
-            try {
-              freshProfile = await fetchProfile(parsed.id);
-            } catch {
-              freshProfile = parsed;
-            }
-
-            const active = freshProfile || parsed;
-            if (mounted) {
-              setUser({
-                id: active.id,
-                email: active.email || `${active.chesscom_username || active.role}@chesslogs.local`,
-              });
-              setProfile(active);
+          const session = (await refreshSupabaseToken()) || (await getSupabaseSession());
+          if (session?.user && mounted) {
+            setUser({
+              id: session.user.id,
+              email: session.user.email || `${session.user.id}@supabase.user`,
+            });
+            const freshProfile = await fetchProfile(session.user.id);
+            if (freshProfile && mounted) {
+              setProfile(freshProfile);
               restored = true;
             }
           }
-        } catch {
-          if (mounted) {
-            setUser(null);
-            setProfile(null);
+        } catch {}
+      }
+
+      // 2. If not restored via Supabase, restore active profile from local storage / API
+      if (!restored) {
+        const saved = localStorage.getItem(STORAGE_KEY_LOCAL_USER);
+        if (saved) {
+          try {
+            const parsed = JSON.parse(saved);
+            if (parsed && parsed.id) {
+              let freshProfile = null;
+              try {
+                freshProfile = await fetchProfile(parsed.id);
+              } catch {
+                freshProfile = parsed;
+              }
+
+              const active = freshProfile || parsed;
+              if (mounted) {
+                setUser({
+                  id: active.id,
+                  email: active.email || `${active.chesscom_username || active.role}@chesslogs.local`,
+                });
+                setProfile(active);
+                restored = true;
+              }
+            }
+          } catch {
+            if (mounted) {
+              setUser(null);
+              setProfile(null);
+            }
           }
         }
       }
@@ -101,8 +126,33 @@ export function AuthProvider({ children }) {
 
     initialize();
 
+    let authSub = null;
+    if (isSupabaseConfigured) {
+      const { data } = supabase.auth.onAuthStateChange(async (event, session) => {
+        if (!mounted) return;
+        if (event === 'TOKEN_REFRESHED' || event === 'SIGNED_IN') {
+          if (session?.user) {
+            setUser({
+              id: session.user.id,
+              email: session.user.email || `${session.user.id}@supabase.user`,
+            });
+            const fresh = await fetchProfile(session.user.id);
+            if (fresh && mounted) setProfile(fresh);
+          }
+        } else if (event === 'SIGNED_OUT') {
+          setUser(null);
+          setProfile(null);
+          localStorage.removeItem(STORAGE_KEY_LOCAL_USER);
+        }
+      });
+      authSub = data?.subscription;
+    }
+
     return () => {
       mounted = false;
+      if (authSub && typeof authSub.unsubscribe === 'function') {
+        authSub.unsubscribe();
+      }
     };
   }, [fetchProfile]);
 
@@ -295,6 +345,11 @@ export function AuthProvider({ children }) {
 
   
   const signOut = async () => {
+    if (isSupabaseConfigured) {
+      try {
+        await supabase.auth.signOut();
+      } catch {}
+    }
     setUser(null);
     setProfile(null);
     localStorage.removeItem(STORAGE_KEY_LOCAL_USER);
@@ -357,7 +412,8 @@ export function AuthProvider({ children }) {
         signInWithChesscom,
         signOut,
         updateProfile,
-        isSupabaseConfigured: false,
+        isSupabaseConfigured,
+        refreshSupabaseToken,
       }}
     >
       {children}

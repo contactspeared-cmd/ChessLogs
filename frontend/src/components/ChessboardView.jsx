@@ -48,18 +48,19 @@ export default function ChessboardView({
   const squareStyles = { ...customSquareStyles };
   if (lastMove?.from && lastMove?.to) {
     squareStyles[lastMove.from] = {
-      backgroundColor: 'rgba(255, 255, 0, 0.35)',
+      backgroundColor: 'var(--highlight)',
       ...squareStyles[lastMove.from],
     };
     squareStyles[lastMove.to] = {
-      backgroundColor: 'rgba(255, 255, 0, 0.45)',
+      backgroundColor: 'var(--highlight)',
       ...squareStyles[lastMove.to],
     };
   }
 
   if (selectedSquare) {
     squareStyles[selectedSquare] = {
-      backgroundColor: 'rgba(56, 189, 248, 0.45)',
+      backgroundColor: 'var(--highlight)',
+      boxShadow: 'inset 0 0 0 2px var(--primary)',
       ...squareStyles[selectedSquare],
     };
   }
@@ -69,7 +70,7 @@ export default function ChessboardView({
       return {
         startSquare: arr[0],
         endSquare: arr[1],
-        color: arr[2] || '#ffaa00',
+        color: arr[2] || 'var(--primary)',
       };
     }
     return arr;
@@ -79,7 +80,8 @@ export default function ChessboardView({
     setSelectedSquare(null);
     if (!targetSquare) return false;
     if (!onPieceDrop) return false;
-    const res = onPieceDrop(sourceSquare, targetSquare, piece);
+    const pieceStr = typeof piece === 'string' ? piece : piece?.pieceType || '';
+    const res = onPieceDrop(sourceSquare, targetSquare, pieceStr);
     return res !== false;
   };
 
@@ -90,7 +92,7 @@ export default function ChessboardView({
         setSelectedSquare(null);
         return;
       }
-      const moved = onPieceDrop(selectedSquare, square, piece?.pieceType || 'q');
+      const moved = onPieceDrop(selectedSquare, square);
       if (moved !== false) {
         setSelectedSquare(null);
         return;
@@ -114,11 +116,10 @@ export default function ChessboardView({
     boardStyle: {
       width: '100%',
       height: '100%',
-      borderRadius: '8px',
-      boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.5)',
+      borderRadius: '6px',
     },
-    darkSquareStyle: { backgroundColor: '#769656' },
-    lightSquareStyle: { backgroundColor: '#eeeed2' },
+    darkSquareStyle: { backgroundColor: 'var(--dark-square)' },
+    lightSquareStyle: { backgroundColor: 'var(--light-square)' },
     animationDurationInMs: 200,
     clearArrowsOnPositionChange: false,
   };
@@ -126,7 +127,7 @@ export default function ChessboardView({
   return (
     <div
       ref={containerRef}
-      className="w-full max-w-full overflow-hidden flex items-center justify-center p-2 rounded-xl bg-slate-900/60 border border-slate-800 shadow-2xl backdrop-blur-sm"
+      className="card w-full max-w-full overflow-hidden flex items-center justify-center p-2 bg-[var(--surface)]"
     >
       <div
         className="max-w-full"

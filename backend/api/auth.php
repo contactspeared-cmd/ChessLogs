@@ -32,6 +32,10 @@ if ($action === 'login' && $method === 'POST') {
         jsonError('Invalid email or password. Please verify your credentials.', 401);
     }
 
+    if (!empty($user['suspended_at'])) {
+        jsonError('This account is suspended. Contact the administrator if you believe this is a mistake.', 403);
+    }
+
     $safeProfile = sanitizeProfile($user);
     $token = bin2hex(random_bytes(24));
 
@@ -370,6 +374,54 @@ if ($action === 'users' && $method === 'GET') {
     $rows = $stmt->fetchAll();
     $sanitized = array_map('sanitizeProfile', $rows);
     jsonResponse($sanitized);
+}
+
+if ($action === 'admin_suspend' && $method === 'POST') {
+    $id = trim($body['id'] ?? '');
+    $suspended = !empty($body['suspended']);
+    $reason = trim((string) ($body['reason'] ?? ''));
+    $actorId = trim($body['actor_id'] ?? '');
+
+    if (!$id) {
+        jsonError('User ID is required.', 400);
+    }
+    if ($id === $actorId && $suspended) {
+        jsonError('You cannot suspend your own account.', 400);
+    }
+
+    $check = $pdo->prepare('SELECT id, role FROM users WHERE id = ?');
+    $check->execute([$id]);
+    $target = $check->fetch();
+    if (!$target) {
+        jsonError('Account not found.', 404);
+    }
+
+    if ($actorId) {
+        $actor = $pdo->prepare('SELECT role, suspended_at FROM users WHERE id = ?');
+        $actor->execute([$actorId]);
+        $actorRow = $actor->fetch();
+        if (!$actorRow || $actorRow['role'] !== 'admin' || $actorRow['suspended_at']) {
+            jsonError('Only an active administrator can suspend accounts.', 403);
+        }
+    }
+
+    if ($suspended && $target['role'] === 'admin') {
+        $activeAdmins = (int) $pdo->query("SELECT COUNT(*) FROM users WHERE role = 'admin' AND suspended_at IS NULL")->fetchColumn();
+        if ($activeAdmins <= 1) {
+            jsonError('The last active administrator cannot be suspended.', 400);
+        }
+    }
+
+    if ($suspended) {
+        $stmt = $pdo->prepare('UPDATE users SET suspended_at = NOW(), suspension_reason = ? WHERE id = ?');
+        $stmt->execute([$reason !== '' ? $reason : 'Suspended by an administrator', $id]);
+    } else {
+        $pdo->prepare('UPDATE users SET suspended_at = NULL, suspension_reason = NULL WHERE id = ?')->execute([$id]);
+    }
+
+    $fetch = $pdo->prepare(profileSelectSql('WHERE u.id = ?'));
+    $fetch->execute([$id]);
+    jsonResponse(['success' => true, 'account' => sanitizeProfile($fetch->fetch())]);
 }
 
 jsonError("Unsupported auth action: '{$action}' with method '{$method}'.", 400);

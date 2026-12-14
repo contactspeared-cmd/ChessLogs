@@ -1,15 +1,10 @@
 <?php
 
 function loadEnvFile($filePath) {
-    if (!file_exists($filePath) || !is_readable($filePath)) {
+    if (!file_exists($filePath)) {
         return;
     }
-    // A cloud-only/unreadable file can fail mid-read; never leak a notice
-    // into the JSON response.
-    $lines = @file($filePath, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
-    if ($lines === false) {
-        return;
-    }
+    $lines = file($filePath, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
     foreach ($lines as $line) {
         $trimmed = trim($line);
         if ($trimmed === '' || strpos($trimmed, '#') === 0) {

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { AlertTriangle, Trash2, X } from 'lucide-react';
 
 export default function ConfirmDeleteModal({
@@ -13,25 +13,6 @@ export default function ConfirmDeleteModal({
   const [reason, setReason] = useState('');
   const [error, setError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
-
-  useEffect(() => {
-    if (!isOpen) return undefined;
-    const previouslyFocused = document.activeElement;
-    const handleKeyDown = (e) => {
-      if (e.key === 'Escape' && !isSubmitting) {
-        setReason('');
-        setError('');
-        onClose();
-      }
-    };
-    document.addEventListener('keydown', handleKeyDown);
-    return () => {
-      document.removeEventListener('keydown', handleKeyDown);
-      if (previouslyFocused && typeof previouslyFocused.focus === 'function') {
-        previouslyFocused.focus();
-      }
-    };
-  }, [isOpen, isSubmitting, onClose]);
 
   if (!isOpen) return null;
 
@@ -64,21 +45,22 @@ export default function ConfirmDeleteModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div className="overlay" onClick={handleClose}>
       <div
+        className="dialog card card-body space-y-5"
         role="dialog"
         aria-modal="true"
-        aria-labelledby="confirm-delete-title"
-        className="bg-slate-900 border border-slate-800 rounded-3xl w-full max-w-lg p-6 shadow-2xl space-y-5 max-h-[90vh] overflow-y-auto"
+        aria-label={title}
+        onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-rose-500/10 border border-rose-500/20 flex items-center justify-center text-rose-400 shrink-0">
-              <AlertTriangle className="w-5 h-5 text-rose-400" />
+            <div className="tile bg-rose-500/10 border border-rose-500/25 text-rose-500 shrink-0">
+              <AlertTriangle className="w-5 h-5" />
             </div>
             <div>
-              <h3 id="confirm-delete-title" className="text-base font-extrabold text-white">{title}</h3>
-              <span className="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded bg-rose-500/10 text-rose-400 border border-rose-500/20">
+              <h3 className="text-base font-bold text-[var(--text)]">{title}</h3>
+              <span className="pill mt-1 text-[10px] uppercase font-bold tracking-wider bg-rose-500/10 text-rose-500 border border-rose-500/25">
                 Critical Deletion
               </span>
             </div>
@@ -88,37 +70,37 @@ export default function ConfirmDeleteModal({
             onClick={handleClose}
             disabled={isSubmitting}
             aria-label="Close dialog"
-            className="p-1.5 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800 transition-colors disabled:opacity-40"
+            className="icon text-[var(--secondary)] hover:text-[var(--text)]"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {itemName && (
-          <div className="bg-slate-950 border border-slate-800 rounded-2xl p-4 space-y-1">
-            <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider">
+          <div className="bg-[var(--surface)] border border-[var(--border)] rounded-xl p-4 space-y-1">
+            <span className="text-[10px] uppercase font-bold text-[var(--secondary)] tracking-wider">
               Target {itemType}
             </span>
-            <div className="font-extrabold text-white text-sm break-words">
+            <div className="font-bold text-[var(--text)] text-sm break-words">
               {itemName}
             </div>
           </div>
         )}
 
-        <p className="text-xs text-slate-400 leading-relaxed">
+        <p className="text-xs text-[var(--secondary)] leading-relaxed">
           {warningDetails}
         </p>
 
         {error && (
-          <div role="alert" className="p-3 bg-rose-500/10 border border-rose-500/20 text-rose-300 text-xs rounded-xl font-medium">
+          <div className="p-3 bg-rose-500/10 border border-rose-500/25 text-rose-500 text-xs rounded-xl font-medium">
             {error}
           </div>
         )}
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-1.5">
-            <label className="block text-xs font-bold uppercase tracking-wider text-slate-300">
-              Reason for Deletion <span className="text-rose-400">*</span>
+            <label className="block text-xs font-bold uppercase tracking-wider text-[var(--text)]">
+              Reason for Deletion <span className="text-rose-500">*</span>
             </label>
             <textarea
               rows={3}
@@ -129,10 +111,10 @@ export default function ConfirmDeleteModal({
                 if (error) setError('');
               }}
               placeholder="State why this item is being deleted (e.g. Obsolete content, duplicate entry, student request)..."
-              className="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-rose-500 focus:ring-1 focus:ring-rose-500 transition-all"
+              className="field w-full text-xs"
               autoFocus
             />
-            <p className="text-[11px] text-slate-400">
+            <p className="text-[11px] text-[var(--secondary)]">
               This explanation is submitted to the Administrator Audit Vault and allows the admin to restore the item if needed.
             </p>
           </div>
@@ -142,14 +124,14 @@ export default function ConfirmDeleteModal({
               type="button"
               onClick={handleClose}
               disabled={isSubmitting}
-              className="px-4 py-2.5 rounded-xl text-xs font-semibold text-slate-300 hover:text-white hover:bg-slate-800 transition-colors disabled:opacity-40"
+              className="btn ghost text-xs"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={isSubmitting || !reason.trim()}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 disabled:opacity-40 text-white text-xs font-bold shadow-md shadow-rose-900/30 transition-all hover:scale-[1.02]"
+              className="btn danger text-xs"
             >
               <Trash2 className="w-3.5 h-3.5" />
               <span>{isSubmitting ? 'Archiving & Deleting...' : 'Confirm Deletion'}</span>
